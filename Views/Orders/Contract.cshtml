@@ -1,0 +1,555 @@
+@model WebsiteBanXe.Models.CarOrder
+@{
+    ViewData["Title"] = $"Hợp Đồng Đặt Cọc Điện Tử #{Model.OrderCode}";
+    string showroomName = ViewBag.ShowroomName as string ?? "CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ Ô TÔ AUTOPRO VIỆT NAM";
+    string showroomAddress = ViewBag.ShowroomAddress as string ?? "Số 168 Đại lộ Hùng Vương, TP. Việt Trì, Tỉnh Phú Thọ";
+    string showroomHotline = ViewBag.ShowroomHotline as string ?? "1900 6886 - 0988 224 802";
+    string showroomEmail = ViewBag.ShowroomEmail as string ?? "cskh@autopro-viettri.vn";
+
+    bool isPaid = Model.PaymentStatus == "Paid";
+    decimal remainingBalance = Math.Max(0, Model.EstimatedRollingPrice - (isPaid ? Model.DepositAmount : 0));
+    string contractNumber = $"{Model.OrderCode}/2026/HĐĐC-AUTOPRO";
+}
+
+@functions {
+    public static string ReadNumberToVietnameseWords(decimal number)
+    {
+        long n = (long)Math.Round(number);
+        if (n <= 0) return "Không đồng";
+
+        string[] units = { "", "nghìn", "triệu", "tỷ", "nghìn tỷ" };
+        string[] digits = { "không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín" };
+
+        var parts = new List<string>();
+        int unitIndex = 0;
+
+        while (n > 0)
+        {
+            int group = (int)(n % 1000);
+            if (group > 0)
+            {
+                int h = group / 100;
+                int t = (group % 100) / 10;
+                int u = group % 10;
+                var gWords = new List<string>();
+
+                if (h > 0) gWords.Add($"{digits[h]} trăm");
+                if (t > 1)
+                {
+                    gWords.Add($"{digits[t]} mươi");
+                    if (u == 1) gWords.Add("mốt");
+                    else if (u == 5) gWords.Add("lăm");
+                    else if (u > 0) gWords.Add(digits[u]);
+                }
+                else if (t == 1)
+                {
+                    gWords.Add("mười");
+                    if (u == 5) gWords.Add("lăm");
+                    else if (u > 0) gWords.Add(digits[u]);
+                }
+                else if (t == 0 && u > 0)
+                {
+                    if (h > 0) gWords.Add("lẻ");
+                    gWords.Add(digits[u]);
+                }
+
+                string groupText = string.Join(" ", gWords);
+                if (!string.IsNullOrEmpty(units[unitIndex]))
+                {
+                    groupText += " " + units[unitIndex];
+                }
+                parts.Insert(0, groupText);
+            }
+            n /= 1000;
+            unitIndex++;
+        }
+
+        string result = string.Join(" ", parts).Trim();
+        if (result.Length > 0)
+        {
+            result = char.ToUpper(result[0]) + result[1..] + " đồng chẵn";
+        }
+        return result;
+    }
+}
+
+<style>
+    .contract-page-bg {
+        background: #f1f5f9;
+        min-height: 100vh;
+        padding: 32px 0 60px;
+    }
+
+    .contract-paper {
+        max-width: 920px;
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+        padding: 48px 54px;
+        color: #0f172a;
+        font-family: 'Times New Roman', Times, serif;
+        line-height: 1.6;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .contract-watermark {
+        position: absolute;
+        top: 46%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-32deg);
+        font-size: 4.5rem;
+        font-weight: 900;
+        font-family: 'Inter', Arial, sans-serif;
+        color: rgba(220, 38, 38, 0.045);
+        white-space: nowrap;
+        pointer-events: none;
+        user-select: none;
+        z-index: 0;
+        letter-spacing: 6px;
+    }
+
+    .contract-content {
+        position: relative;
+        z-index: 1;
+    }
+
+    .contract-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 16px;
+        font-size: 15px;
+    }
+
+    .contract-table th,
+    .contract-table td {
+        border: 1px solid #334155;
+        padding: 9px 12px;
+        vertical-align: middle;
+    }
+
+    .contract-table th {
+        background: #f8fafc;
+        font-weight: 700;
+        width: 34%;
+    }
+
+    .contract-section-title {
+        font-weight: 700;
+        font-size: 16px;
+        text-transform: uppercase;
+        margin: 20px 0 10px;
+        padding-bottom: 4px;
+        border-bottom: 1.5px solid #0f172a;
+        letter-spacing: 0.3px;
+    }
+
+    /* Con dấu đỏ tròn pháp nhân Showroom 3S */
+    .red-official-stamp {
+        width: 152px;
+        height: 152px;
+        border: 3.5px double #dc2626;
+        border-radius: 50%;
+        color: #dc2626;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 10px;
+        font-family: 'Inter', Arial, sans-serif;
+        transform: rotate(-11deg);
+        background: radial-gradient(circle, rgba(220,38,38,0.04) 0%, rgba(220,38,38,0.01) 70%);
+        box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.35);
+        margin: 6px auto;
+        user-select: none;
+    }
+
+    .red-official-stamp .stamp-top {
+        font-size: 8.5px;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        line-height: 1.25;
+        text-transform: uppercase;
+    }
+
+    .red-official-stamp .stamp-center {
+        font-size: 12px;
+        font-weight: 900;
+        border-top: 1.5px solid #dc2626;
+        border-bottom: 1.5px solid #dc2626;
+        padding: 3px 6px;
+        margin: 5px 0;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+    }
+
+    .red-official-stamp .stamp-bottom {
+        font-size: 8.5px;
+        font-weight: 700;
+    }
+
+    .paid-rect-stamp {
+        display: inline-block;
+        border: 2.5px solid #16a34a;
+        color: #16a34a;
+        padding: 4px 14px;
+        font-family: 'Inter', Arial, sans-serif;
+        font-weight: 900;
+        font-size: 13px;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        border-radius: 4px;
+        transform: rotate(-3deg);
+        background: rgba(22, 163, 74, 0.05);
+    }
+
+    @@media print {
+        header, footer, .no-print-bar, .navbar, .topbar-auto {
+            display: none !important;
+        }
+        body, .contract-page-bg {
+            background: #ffffff !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        .contract-paper {
+            border: none !important;
+            box-shadow: none !important;
+            padding: 12mm 14mm !important;
+            max-width: 100% !important;
+        }
+    }
+</style>
+
+<div class="contract-page-bg">
+    <div class="container">
+        <!-- THANH CÔNG CỤ NỔI (ẨN KHI IN A4/PDF) -->
+        <div class="no-print-bar card border-0 shadow-sm rounded-4 p-3 mb-4 mx-auto" style="max-width: 920px; font-family: 'Inter', sans-serif;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <a asp-action="Success" asp-route-orderCode="@Model.OrderCode" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-arrow-left me-1"></i>Quay lại đơn hàng
+                    </a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">
+                            <i class="bi bi-person-badge me-1"></i>My Garage
+                        </a>
+                    }
+                    <span class="badge @(isPaid ? "bg-success" : "bg-warning text-dark") rounded-pill px-3 py-2">
+                        <i class="bi @(isPaid ? "bi-patch-check-fill" : "bi-clock-history") me-1"></i>
+                        @(isPaid ? "Đã thanh toán đặt cọc" : "Chờ thanh toán cọc")
+                    </span>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    @if (Model.OrderType == "StripeDeposit" && !isPaid)
+                    {
+                        <a asp-action="StripeCheckout" asp-route-orderCode="@Model.OrderCode" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+                            <i class="bi bi-stripe me-1"></i>Thanh Toán Cọc Qua Stripe Ngay
+                        </a>
+                    }
+                    <button type="button" onclick="window.print()" class="btn btn-auto-red btn-sm rounded-pill px-4 py-2 fw-bold shadow-sm">
+                        <i class="bi bi-printer-fill me-2"></i>In Hợp Đồng / Xuất File PDF (A4)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TỜ HỢP ĐỒNG CHUẨN A4 -->
+        <div class="contract-paper">
+            <div class="contract-watermark">AUTOPRO SHOWROOM 3S</div>
+
+            <div class="contract-content">
+                <!-- QUỐC HIỆU & TIÊU NGỮ -->
+                <div class="row pb-3 mb-3 border-bottom border-dark border-2">
+                    <div class="col-6">
+                        <div class="fw-bold text-uppercase" style="font-size: 13.5px;">@showroomName</div>
+                        <div style="font-size: 13px;">TRUNG TÂM ĐẠI LÝ ỦY QUYỀN CHÍNH HÃNG 3S</div>
+                        <div style="font-size: 13px;">Số HĐ: <strong>@contractNumber</strong></div>
+                    </div>
+                    <div class="col-6 text-center">
+                        <div class="fw-bold text-uppercase" style="font-size: 14.5px;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                        <div class="fw-bold" style="font-size: 14px; text-decoration: underline;">Độc lập - Tự do - Hạnh phúc</div>
+                        <div class="fst-italic mt-1" style="font-size: 13px;">
+                            Phú Thọ, ngày @Model.CreatedAt.ToString("dd") tháng @Model.CreatedAt.ToString("MM") năm @Model.CreatedAt.ToString("yyyy")
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TIÊU ĐỀ HỢP ĐỒNG -->
+                <div class="text-center my-4">
+                    <h2 class="fw-bold text-uppercase mb-1" style="font-size: 22px; letter-spacing: 0.5px;">
+                        HỢP ĐỒNG ĐẶT CỌC MUA BÁN XE Ô TÔ
+                    </h2>
+                    <div class="fw-bold text-uppercase" style="font-size: 14px; color: #334155;">
+                        (Kèm Biên Nhận Xác Thực Giao Dịch Đặt Cọc Điện Tử #@Model.OrderCode)
+                    </div>
+                    <div class="mt-2">
+                        @if (isPaid)
+                        {
+                            <span class="paid-rect-stamp">
+                                <i class="bi bi-check2-circle me-1"></i>ĐÃ THU TIỀN ĐẶT CỌC: @Model.DepositAmount.ToString("N0") VNĐ
+                            </span>
+                        }
+                        else if (Model.OrderType == "StripeDeposit")
+                        {
+                            <span class="badge bg-warning text-dark px-3 py-1" style="font-family: 'Inter', sans-serif;">
+                                TRẠNG THÁI: ĐANG CHỜ THANH TOÁN ĐẶT CỌC QUA CỔNG STRIPE
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary px-3 py-1" style="font-family: 'Inter', sans-serif;">
+                                PHIẾU ĐĂNG KÝ GIỮ CHỖ &amp; TƯ VẤN MUA XE
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <p class="mb-2" style="font-size: 14.5px; text-align: justify;">
+                    - <em>Căn cứ Bộ luật Dân sự số 91/2015/QH13 và Luật Thương mại số 36/2005/QH11 của Quốc hội nước Cộng hòa Xã hội Chủ nghĩa Việt Nam;</em><br />
+                    - <em>Căn cứ nhu cầu đặt mua xe ô tô của Khách hàng và năng lực cung ứng chính hãng của Hệ thống AutoPro Showroom 3S.</em><br />
+                    Hôm nay, vào lúc <strong>@Model.CreatedAt.ToString("HH:mm")</strong> ngày <strong>@Model.CreatedAt.ToString("dd/MM/yyyy")</strong>, chúng tôi gồm có:
+                </p>
+
+                <!-- ĐIỀU 1: CÁC BÊN THAM GIA -->
+                <div class="contract-section-title">ĐIỀU 1. THÔNG TIN CÁC BÊN THAM GIA HỢP ĐỒNG</div>
+
+                <div class="mb-3" style="font-size: 15px;">
+                    <div class="fw-bold text-uppercase mb-1">1.1. BÊN NHẬN ĐẶT CỌC (BÊN A - ĐẠI LÝ PHÂN PHỐI CHÍNH HÃNG 3S):</div>
+                    <table class="contract-table">
+                        <tbody>
+                            <tr>
+                                <th>Tên pháp nhân đại lý</th>
+                                <td class="fw-bold">@showroomName</td>
+                            </tr>
+                            <tr>
+                                <th>Trụ sở Showroom 3S</th>
+                                <td>@showroomAddress</td>
+                            </tr>
+                            <tr>
+                                <th>Mã số doanh nghiệp</th>
+                                <td><strong>0108998868</strong> • Hotline CSKH: <strong>@showroomHotline</strong> • Email: @showroomEmail</td>
+                            </tr>
+                            <tr>
+                                <th>Người đại diện pháp luật</th>
+                                <td>Ông <strong>NGUYỄN ĐỨC HÙNG</strong> — Chức vụ: <strong>Giám đốc Kinh doanh Hệ thống Showroom 3S</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="fw-bold text-uppercase mb-1 mt-3">1.2. BÊN ĐẶT CỌC MUA XE (BÊN B - KHÁCH HÀNG ĐỨNG TÊN HỢP ĐỒNG):</div>
+                    <table class="contract-table">
+                        <tbody>
+                            <tr>
+                                <th>Họ và tên khách hàng</th>
+                                <td class="fw-bold text-uppercase" style="font-size: 16px;">@Model.CustomerName</td>
+                            </tr>
+                            <tr>
+                                <th>Số điện thoại định danh</th>
+                                <td><strong>@Model.CustomerPhone</strong> • Email nhận chứng từ điện tử: <strong>@Model.CustomerEmail</strong></td>
+                            </tr>
+                            <tr>
+                                <th>Địa chỉ liên hệ / hộ khẩu</th>
+                                <td>@Model.CustomerAddress</td>
+                            </tr>
+                            <tr>
+                                <th>Tỉnh / TP đăng ký biển số</th>
+                                <td><strong>@Model.RegistrationProvince</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- ĐIỀU 2: ĐỐI TƯỢNG HỢP ĐỒNG -->
+                <div class="contract-section-title">ĐIỀU 2. ĐẶC ĐIỂM &amp; THÔNG SỐ KỸ THUẬT XE Ô TÔ ĐẶT MUA</div>
+                <p class="mb-2" style="font-size: 14.5px;">
+                    Bên B đồng ý đặt cọc và Bên A đồng ý giữ suất phân bổ xe ô tô mới 100% chính hãng với thông số chi tiết như sau:
+                </p>
+                <table class="contract-table">
+                    <tbody>
+                        <tr>
+                            <th>Tên thương hiệu &amp; Phiên bản xe</th>
+                            <td class="fw-bold" style="font-size: 16.5px; color: #b91c1c;">
+                                @(Model.Car?.Name ?? "Xe Ô tô Chính Hãng AutoPro")
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Hãng sản xuất / Phân khúc</th>
+                            <td>
+                                <strong>@(Model.Car?.Brand ?? "Chính hãng")</strong>
+                                @if (Model.Car?.Category != null)
+                                {
+                                    <span> • Phân khúc: <strong>@Model.Car.Category.Name</strong></span>
+                                }
+                                • Năm sản xuất: <strong>@(Model.Car?.Year ?? 2026)</strong>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Màu sắc cấu hình</th>
+                            <td>
+                                Màu ngoại thất: <strong>@Model.SelectedColor</strong> • Nội thất: <strong>@Model.InteriorColor</strong>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Động cơ &amp; Truyền động</th>
+                            <td>
+                                @(Model.Car?.Engine ?? "Tiêu chuẩn hãng") • Hộp số: @(Model.Car?.Transmission ?? "Tự động") • Nhiên liệu: @(Model.Car?.FuelType ?? "Xăng/Điện")
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Hệ dẫn động &amp; Tình trạng</th>
+                            <td>
+                                Hệ dẫn động: <strong>@(Model.Car?.DriveType ?? "Tiêu chuẩn hãng")</strong> • Tình trạng: <strong>@(Model.Car?.Condition ?? "Xe mới 100%, nguyên bản tiêu chuẩn nhà sản xuất")</strong>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- ĐIỀU 3: GIÁ TRỊ HỢP ĐỒNG & BIÊN NHẬN ĐẶT CỌC -->
+                <div class="contract-section-title">ĐIỀU 3. GIÁ TRỊ XE, TIỀN ĐẶT CỌC &amp; PHƯƠNG THỨC THANH TOÁN</div>
+                <table class="contract-table">
+                    <tbody>
+                        <tr>
+                            <th>1. Giá xe ưu đãi theo hợp đồng (Đã gồm VAT)</th>
+                            <td class="fw-bold" style="font-size: 16px;">@Model.CarPrice.ToString("N0") VNĐ</td>
+                        </tr>
+                        <tr>
+                            <th>2. Tổng chi phí lăn bánh tạm tính (@Model.RegistrationProvince)</th>
+                            <td>
+                                <strong>@Model.EstimatedRollingPrice.ToString("N0") VNĐ</strong>
+                                <div style="font-size: 13px; color: #475569;">(Bao gồm lệ phí trước bạ, phí cấp biển số, đăng kiểm, phí bảo trì đường bộ và BH TNDS bắt buộc)</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>3. Số tiền đặt cọc giữ xe (Bằng số &amp; Bằng chữ)</th>
+                            <td>
+                                <div class="fw-bold" style="font-size: 17px; color: #15803d;">
+                                    @Model.DepositAmount.ToString("N0") VNĐ
+                                </div>
+                                <div class="fst-italic" style="font-size: 14px;">
+                                    (Bằng chữ: <strong>@ReadNumberToVietnameseWords(Model.DepositAmount)</strong>)
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>4. Phương thức thanh toán phần còn lại</th>
+                            <td>
+                                @if (Model.PaymentPlan == "Installment")
+                                {
+                                    <strong>Vay trả góp qua Ngân hàng đối tác liên kết Showroom 3S</strong>
+                                    <span> (Hỗ trợ vay tới <strong>80%</strong> giá trị xe • Kỳ hạn linh hoạt <strong>12 - 96 tháng</strong>)</span>
+                                }
+                                else
+                                {
+                                    <strong>Thanh toán trả thẳng 100% giá trị hợp đồng khi bàn giao xe</strong>
+                                }
+                                <div style="font-size: 13.5px; color: #334155;">
+                                    Số tiền dự kiến thanh toán tiếp theo: <strong>@remainingBalance.ToString("N0") VNĐ</strong>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>5. Chứng từ xác thực cổng thanh toán quốc tế Stripe</th>
+                            <td style="font-family: 'Inter', monospace; font-size: 13px;">
+                                @if (Model.OrderType == "StripeDeposit")
+                                {
+                                    <div>• Trạng thái thanh toán: <strong class="@(isPaid ? "text-success" : "text-danger")">@(isPaid ? "ĐÃ THANH TOÁN THÀNH CÔNG (PAID)" : "CHỜ THANH TOÁN (UNPAID)")</strong></div>
+                                    @if (!string.IsNullOrEmpty(Model.StripeSessionId))
+                                    {
+                                        <div>• Stripe Checkout Session: <code>@Model.StripeSessionId</code></div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(Model.StripePaymentIntentId))
+                                    {
+                                        <div>• Mã biên nhận PaymentIntent: <code>@Model.StripePaymentIntentId</code></div>
+                                    }
+                                    @if (Model.StripeWebhookReceivedAt.HasValue)
+                                    {
+                                        <div>• Thời điểm xác thực: <strong>@Model.StripeWebhookReceivedAt.Value.ToString("dd/MM/yyyy HH:mm:ss")</strong></div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>Đăng ký tư vấn giữ chỗ tại Showroom (Chưa thu tiền đặt cọc trực tuyến).</span>
+                                }
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- ĐIỀU 4: CAM KẾT CHUNG -->
+                <div class="contract-section-title">ĐIỀU 4. CAM KẾT BÀN GIAO XE, BẢO HÀNH 3S &amp; ĐIỀU KHOẢN CHUNG</div>
+                <ol class="mb-4 ps-3" style="font-size: 14px; text-align: justify;">
+                    <li class="mb-1">
+                        <strong>Cam kết của Bên A (AutoPro Showroom 3S):</strong> Giữ đúng mẫu xe, phiên bản, màu sắc và mức giá ưu đãi ghi tại Điều 2 &amp; Điều 3 cho Bên B; cung cấp đầy đủ hồ sơ hải quan/xuất xưởng, hóa đơn GTGT và sổ bảo hành chính hãng 3S trên toàn quốc.
+                    </li>
+                    <li class="mb-1">
+                        <strong>Quyền lợi hoàn/chuyển đổi tiền đặt cọc:</strong> Khoản tiền đặt cọc <strong>@Model.DepositAmount.ToString("N0") VNĐ</strong> được khấu trừ trực tiếp vào tổng giá trị thanh toán khi nhận xe. Trường hợp Bên B muốn đổi màu xe hoặc chuyển sang phiên bản khác tại AutoPro Showroom, toàn bộ tiền đặt cọc được bảo lưu 100%.
+                    </li>
+                    <li class="mb-1">
+                        <strong>Giá trị pháp lý của Hợp đồng điện tử:</strong> Hợp đồng đặt cọc điện tử mã số <strong>@contractNumber</strong> được khởi tạo tự động từ hệ thống ERP của AutoPro Showroom 3S, gắn liền với biên lai xác thực thanh toán quốc tế Stripe và có giá trị pháp lý tương đương bản cứng đóng dấu tại Showroom.
+                    </li>
+                </ol>
+
+                <!-- CHỮ KÝ HAI BÊN & CON DẤU ĐỎ SHOWROOM -->
+                <div class="row text-center mt-4 pt-2" style="page-break-inside: avoid;">
+                    <div class="col-6">
+                        <div class="fw-bold text-uppercase" style="font-size: 15px;">ĐẠI DIỆN BÊN ĐẶT CỌC (BÊN B)</div>
+                        <div class="fst-italic text-muted mb-3" style="font-size: 13px;">(Ký, ghi rõ họ tên hoặc xác nhận điện tử)</div>
+
+                        <div class="py-4 my-2">
+                            <div class="d-inline-block border border-secondary border-opacity-25 rounded-3 px-4 py-2 bg-light">
+                                <div class="small text-secondary" style="font-family: 'Inter', sans-serif; font-size: 11px;">
+                                    <i class="bi bi-shield-check text-success me-1"></i>ĐÃ XÁC NHẬN ĐẶT XE TRỰC TUYẾN
+                                </div>
+                                <div class="fw-bold fst-italic mt-1" style="font-size: 18px; color: #1e293b; font-family: Georgia, serif;">
+                                    @Model.CustomerName
+                                </div>
+                                <div style="font-size: 11px; color: #64748b; font-family: 'Inter', sans-serif;">
+                                    SĐT: @Model.CustomerPhone • @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="fw-bold text-uppercase mt-2" style="font-size: 15px;">@Model.CustomerName</div>
+                    </div>
+
+                    <div class="col-6">
+                        <div class="fw-bold text-uppercase" style="font-size: 15px;">ĐẠI DIỆN BÊN NHẬN CỌC (BÊN A)</div>
+                        <div class="fst-italic text-muted mb-1" style="font-size: 13px;">(Ký tên, đóng dấu pháp nhân Showroom 3S)</div>
+
+                        <!-- CON DẤU ĐỎ TRÒN PHÁP NHÂN -->
+                        <div class="red-official-stamp">
+                            <div class="stamp-top">CÔNG TY CP TM DV Ô TÔ<br />AUTOPRO VIỆT NAM</div>
+                            <div class="stamp-center">
+                                @(isPaid ? "ĐÃ THU TIỀN CỌC" : "ĐÃ XÁC THỰC 3S")
+                            </div>
+                            <div class="stamp-bottom">
+                                M.S.D.N: 0108998868<br />TP. VIỆT TRÌ - T. PHÚ THỌ
+                            </div>
+                        </div>
+
+                        <div class="fw-bold text-uppercase mt-1" style="font-size: 15px;">ÔNG NGUYỄN ĐỨC HÙNG</div>
+                        <div class="small text-muted" style="font-size: 13px;">Giám đốc Kinh doanh Hệ thống AutoPro 3S</div>
+                    </div>
+                </div>
+
+                <!-- CHÂN TRANG XÁC THỰC -->
+                <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center small text-secondary" style="font-family: 'Inter', sans-serif; font-size: 12px;">
+                    <div>
+                        <i class="bi bi-qr-code-scan text-danger me-1"></i>
+                        Mã tra cứu trực tuyến: <strong>@Model.OrderCode</strong> • Tra cứu tại: <code>@($"{Context.Request.Scheme}://{Context.Request.Host}/Orders/Track?keyword={Model.OrderCode}")</code>
+                    </div>
+                    <div>
+                        In từ hệ thống ERP AutoPro 3S lúc @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

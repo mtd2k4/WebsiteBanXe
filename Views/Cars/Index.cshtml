@@ -1,0 +1,416 @@
+@model WebsiteBanXe.Models.CarCatalogViewModel
+@{
+    ViewData["Title"] = "Danh Mục Xe Ô Tô Chính Hãng & Bộ Lọc Tìm Kiếm";
+    var brandLogos = new List<(string Name, string File)>
+    {
+        ("VinFast", "vinfast.png"),
+        ("Mercedes-Benz", "mercedes-benz.png"),
+        ("BMW", "bmw.png"),
+        ("Toyota", "toyota.png"),
+        ("Mazda", "mazda.png"),
+        ("Hyundai", "hyundai.png"),
+        ("Ford", "ford.png"),
+        ("Kia", "kia.png"),
+        ("Porsche", "porsche.png")
+    };
+
+    bool hasActiveFilter = !string.IsNullOrWhiteSpace(Model.Search) ||
+                           Model.CategoryId.HasValue ||
+                           !string.IsNullOrWhiteSpace(Model.Brand) ||
+                           !string.IsNullOrWhiteSpace(Model.FuelType) ||
+                           Model.Seats.HasValue ||
+                           !string.IsNullOrWhiteSpace(Model.PriceRange);
+}
+
+<style>
+    .catalog-hero {
+        background: linear-gradient(135deg, #090d16 0%, #0f172a 65%, #1e293b 100%);
+        color: #ffffff;
+        padding: 2.5rem 0 2rem;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .brand-filter-chip {
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 0.55rem 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        color: #334155;
+        font-weight: 600;
+        font-size: 0.84rem;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+
+    .brand-filter-chip img {
+        height: 22px;
+        width: auto;
+        max-width: 44px;
+        object-fit: contain;
+    }
+
+    .brand-filter-chip:hover {
+        border-color: #dc2626;
+        color: #dc2626;
+        transform: translateY(-2px);
+    }
+
+    .brand-filter-chip.active {
+        border-color: #dc2626;
+        background: #fef2f2;
+        color: #dc2626;
+        box-shadow: 0 6px 16px rgba(220, 38, 38, 0.12);
+    }
+
+    .filter-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .filter-pill-btn {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 0.45rem 0.7rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #475569;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        text-align: center;
+        display: block;
+        width: 100%;
+    }
+
+    .filter-pill-btn:hover {
+        border-color: #cbd5e1;
+        background: #ffffff;
+    }
+
+    .filter-pill-btn.active {
+        background: #0f172a;
+        border-color: #0f172a;
+        color: #ffffff;
+    }
+
+    .cat-Quick-tab {
+        padding: 0.45rem 1rem;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #cbd5e1;
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.12);
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+
+    .cat-Quick-tab:hover,
+    .cat-Quick-tab.active {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+    }
+</style>
+
+<!-- Hero Header + Thanh Chọn Phân Khúc Nhanh -->
+<section class="catalog-hero">
+    <div class="container">
+        <div class="row align-items-center g-3 mb-3">
+            <div class="col-lg-8">
+                <span class="badge bg-danger px-3 py-1 rounded-pill fw-semibold small mb-2">
+                    <i class="bi bi-grid-fill me-1"></i>SHOWROOM TRỰC TUYẾN ĐA THƯƠNG HIỆU
+                </span>
+                <h1 class="h2 fw-bold mb-1">Khám Phá Kho Xe Ô Tô Chính Hãng 2026</h1>
+                <p class="text-secondary small mb-0">
+                    Đang hiển thị <strong class="text-white">@Model.TotalCount</strong> mẫu xe sẵn giao ngay • Hỗ trợ trả góp 85% & Đặt cọc trực tuyến.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end d-flex gap-2 justify-content-lg-end">
+                <a asp-action="Compare" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-intersect me-1"></i>So sánh thông số xe
+                </a>
+                <a asp-controller="Home" asp-action="CostEstimator" class="btn btn-outline-light btn-sm rounded-pill px-3">
+                    <i class="bi bi-calculator me-1"></i>Tính giá lăn bánh
+                </a>
+            </div>
+        </div>
+
+        <!-- Tabs Phân Khúc Dòng Xe -->
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top border-secondary border-opacity-25">
+            <a asp-action="Index" asp-route-brand="@Model.Brand" class="cat-Quick-tab @(!Model.CategoryId.HasValue ? "active" : "")">
+                <i class="bi bi-layers me-1"></i>Tất cả phân khúc
+            </a>
+            @foreach (var cat in Model.Categories)
+            {
+                <a asp-action="Index" asp-route-categoryId="@cat.Id" asp-route-brand="@Model.Brand"
+                   class="cat-Quick-tab @(Model.CategoryId == cat.Id ? "active" : "")">
+                    <i class="bi @cat.IconClass me-1"></i>@cat.Name
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="container py-4">
+    <!-- Thanh Lọc Nhanh Bằng Ảnh Logo Hãng Xe Thật -->
+    <div class="mb-4">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a asp-action="Index" asp-route-categoryId="@Model.CategoryId"
+               class="brand-filter-chip @(string.IsNullOrEmpty(Model.Brand) ? "active" : "")">
+                <i class="bi bi-stars text-danger"></i>
+                <span>Tất cả hãng</span>
+            </a>
+            @foreach (var b in brandLogos)
+            {
+                <a asp-action="Index" asp-route-brand="@b.Name" asp-route-categoryId="@Model.CategoryId"
+                   class="brand-filter-chip @(Model.Brand == b.Name ? "active" : "")">
+                    <img src="~/images/brands/@b.File" alt="@b.Name" />
+                    <span>@b.Name</span>
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <!-- CỘT TRÁI: BỘ LỌC ĐA TIÊU CHÍ -->
+        <div class="col-lg-3">
+            <div class="filter-card p-4 sticky-sidebar">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-sliders text-danger me-2"></i>Bộ Lọc Chuyên Sâu</h6>
+                    @if (hasActiveFilter)
+                    {
+                        <a asp-action="Index" class="small text-danger fw-bold text-decoration-none">
+                            <i class="bi bi-arrow-counterclockwise"></i> Đặt lại
+                        </a>
+                    }
+                </div>
+
+                <form id="catalogFilterForm" asp-action="Index" method="get">
+                    <input type="hidden" name="sortBy" id="hidSortBy" value="@Model.SortBy" />
+
+                    <!-- Tìm theo từ khóa -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Từ khóa tìm kiếm</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Tên xe, động cơ..." />
+                        </div>
+                    </div>
+
+                    <!-- Danh mục -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Phân khúc xe</label>
+                        <select name="categoryId" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">-- Mọi phân khúc --</option>
+                            @foreach (var cat in Model.Categories)
+                            {
+                                <option value="@cat.Id" selected="@(Model.CategoryId == cat.Id)">@cat.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Hãng xe -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Thương hiệu (Hãng xe)</label>
+                        <select name="brand" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">-- Mọi thương hiệu --</option>
+                            @foreach (var b in Model.Brands)
+                            {
+                                <option value="@b" selected="@(Model.Brand == b)">@b</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Khoảng giá -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Mức ngân sách</label>
+                        <select name="priceRange" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">-- Tất cả mức giá --</option>
+                            <option value="under-1000" selected="@(Model.PriceRange == "under-1000")">Dưới 1 tỷ VNĐ</option>
+                            <option value="1000-1600" selected="@(Model.PriceRange == "1000-1600")">Từ 1 tỷ - 1.6 tỷ VNĐ</option>
+                            <option value="1600-2500" selected="@(Model.PriceRange == "1600-2500")">Từ 1.6 tỷ - 2.5 tỷ VNĐ</option>
+                            <option value="over-2500" selected="@(Model.PriceRange == "over-2500")">Trên 2.5 tỷ VNĐ</option>
+                        </select>
+                    </div>
+
+                    <!-- Loại nhiên liệu -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Công nghệ nhiên liệu</label>
+                        <select name="fuelType" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">-- Tất cả nhiên liệu --</option>
+                            @foreach (var f in Model.FuelTypes)
+                            {
+                                <option value="@f" selected="@(Model.FuelType == f)">@f</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Số chỗ ngồi -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-dark">Số chỗ ngồi</label>
+                        <input type="hidden" name="seats" id="hidSeats" value="@Model.Seats" />
+                        <div class="row g-1">
+                            <div class="col-6">
+                                <button type="button" class="filter-pill-btn @(!Model.Seats.HasValue ? "active" : "")" onclick="setSeatFilter('')">Tất cả</button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="filter-pill-btn @(Model.Seats == 5 ? "active" : "")" onclick="setSeatFilter(5)">5 chỗ</button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="filter-pill-btn @(Model.Seats == 7 ? "active" : "")" onclick="setSeatFilter(7)">7 chỗ</button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="filter-pill-btn @(Model.Seats == 4 || Model.Seats == 6 ? "active" : "")" onclick="setSeatFilter(6)">6 chỗ VIP</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-auto-red w-100 py-2">
+                        <i class="bi bi-funnel-fill me-1"></i>Lọc Kết Quả (@Model.TotalCount)
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: DANH SÁCH XE & SẮP XẾP -->
+        <div class="col-lg-9">
+            <!-- Thanh Trạng Thái Lọc & Sắp Xếp -->
+            <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="small fw-semibold text-secondary">
+                            Hiển thị <strong>@Model.Cars.Count</strong> / <strong>@Model.TotalCount</strong> mẫu xe
+                        </span>
+                        @if (!string.IsNullOrEmpty(Model.Brand))
+                        {
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">
+                                Hãng: @Model.Brand
+                            </span>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.FuelType))
+                        {
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">
+                                @Model.FuelType
+                            </span>
+                        }
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small text-muted fw-semibold text-nowrap">Sắp xếp:</label>
+                        <select class="form-select form-select-sm fw-semibold" style="width: 195px;"
+                                onchange="document.getElementById('hidSortBy').value = this.value; document.getElementById('catalogFilterForm').submit();">
+                            <option value="featured" selected="@(Model.SortBy == "featured")">Đề xuất nổi bật</option>
+                            <option value="price-asc" selected="@(Model.SortBy == "price-asc")">Giá từ thấp đến cao</option>
+                            <option value="price-desc" selected="@(Model.SortBy == "price-desc")">Giá từ cao xuống thấp</option>
+                            <option value="popular" selected="@(Model.SortBy == "popular")">Được quan tâm nhất</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            @if (!Model.Cars.Any())
+            {
+                <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+                    <div class="mb-3">
+                        <span class="bg-danger bg-opacity-10 text-danger rounded-circle p-3 d-inline-flex fs-2">
+                            <i class="bi bi-car-front"></i>
+                        </span>
+                    </div>
+                    <h5 class="fw-bold">Không tìm thấy mẫu xe phù hợp với điều kiện lọc</h5>
+                    <p class="text-secondary small mb-3">Quý khách vui lòng mở rộng khoảng ngân sách hoặc xóa bớt bộ lọc để xem toàn bộ kho xe.</p>
+                    <div>
+                        <a asp-action="Index" class="btn btn-auto-red px-4">Xem Toàn Bộ Kho Xe</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="row g-4">
+                    @foreach (var car in Model.Cars)
+                    {
+                        <div class="col-md-6 col-xl-4">
+                            <partial name="_CarCardPartial" model="car" />
+                        </div>
+                    }
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 p-3 px-4 mt-4 d-flex flex-row flex-wrap justify-content-between align-items-center gap-3">
+                    <div class="small text-secondary">
+                        Hiển thị <strong class="text-dark">@(((Model.Page - 1) * Model.PageSize) + 1) – @(Math.Min(Model.TotalCount, Model.Page * Model.PageSize))</strong>
+                        trên tổng số <strong class="text-danger">@Model.TotalCount mẫu xe</strong>
+                        <span class="text-muted ms-1">(Trang @Model.Page / @Math.Max(1, Model.TotalPages))</span>
+                    </div>
+
+                    <nav aria-label="Car Catalog Pagination">
+                        <ul class="pagination pagination-sm mb-0 gap-1">
+                            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                                <a class="page-link rounded-pill px-3 fw-semibold border"
+                                   asp-action="Index"
+                                   asp-route-page="@(Math.Max(1, Model.Page - 1))"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   asp-route-search="@Model.Search"
+                                   asp-route-categoryId="@Model.CategoryId"
+                                   asp-route-brand="@Model.Brand"
+                                   asp-route-fuelType="@Model.FuelType"
+                                   asp-route-seats="@Model.Seats"
+                                   asp-route-priceRange="@Model.PriceRange"
+                                   asp-route-sortBy="@Model.SortBy">
+                                    <i class="bi bi-chevron-left me-1"></i>Trước
+                                </a>
+                            </li>
+                            @for (int p = 1; p <= Math.Max(1, Model.TotalPages); p++)
+                            {
+                                bool isCurrent = p == Model.Page;
+                                <li class="page-item @(isCurrent ? "active" : "")">
+                                    <a class="page-link rounded-pill px-3 fw-extrabold border @(isCurrent ? "bg-danger border-danger text-white shadow-sm" : "text-dark")"
+                                       asp-action="Index"
+                                       asp-route-page="@p"
+                                       asp-route-pageSize="@Model.PageSize"
+                                       asp-route-search="@Model.Search"
+                                       asp-route-categoryId="@Model.CategoryId"
+                                       asp-route-brand="@Model.Brand"
+                                       asp-route-fuelType="@Model.FuelType"
+                                       asp-route-seats="@Model.Seats"
+                                       asp-route-priceRange="@Model.PriceRange"
+                                       asp-route-sortBy="@Model.SortBy">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link rounded-pill px-3 fw-semibold border"
+                                   asp-action="Index"
+                                   asp-route-page="@(Math.Min(Math.Max(1, Model.TotalPages), Model.Page + 1))"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   asp-route-search="@Model.Search"
+                                   asp-route-categoryId="@Model.CategoryId"
+                                   asp-route-brand="@Model.Brand"
+                                   asp-route-fuelType="@Model.FuelType"
+                                   asp-route-seats="@Model.Seats"
+                                   asp-route-priceRange="@Model.PriceRange"
+                                   asp-route-sortBy="@Model.SortBy">
+                                    Sau<i class="bi bi-chevron-right ms-1"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function setSeatFilter(val) {
+            document.getElementById('hidSeats').value = val;
+            document.getElementById('catalogFilterForm').submit();
+        }
+    </script>
+}

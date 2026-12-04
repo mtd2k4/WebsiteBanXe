@@ -1,0 +1,336 @@
+@model WebsiteBanXe.Models.HomeViewModel
+@{
+    ViewData["Title"] = "Trang chủ - Hệ Thống Bán Xe Ô Tô Trực Tuyến";
+    var brandLogos = new List<(string Name, string File)>
+    {
+        ("VinFast", "vinfast.png"),
+        ("Mercedes-Benz", "mercedes-benz.png"),
+        ("BMW", "bmw.png"),
+        ("Toyota", "toyota.png"),
+        ("Mazda", "mazda.png"),
+        ("Hyundai", "hyundai.png"),
+        ("Ford", "ford.png"),
+        ("Kia", "kia.png"),
+        ("Porsche", "porsche.png"),
+        ("Lexus", "lexus.png"),
+        ("Honda", "honda.png"),
+        ("Audi", "audi.png")
+    };
+}
+
+<!-- Hero Section -->
+<section class="hero-banner">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-danger px-3 py-2 rounded-pill mb-3 fw-semibold">
+                    <i class="bi bi-stars me-1"></i>SHOWROOM Ô TÔ CHÍNH HÃNG & ĐẶT CỌC STRIPE TRỰC TUYẾN
+                </span>
+                <h1 class="display-5 fw-bold mb-3">
+                    Khám Phá, So Sánh & Sở Hữu Chiếc Ô Tô Mơ Ước Của Bạn
+                </h1>
+                <p class="lead text-light opacity-75 mb-4">
+                    Hệ thống phân phối đa thương hiệu từ Xe Điện Thông Minh (VinFast, Porsche Taycan) đến SUV & Sedan Hạng Sang (Mercedes-Benz, BMW, Toyota, Mazda, Ford, Hyundai). Hỗ trợ tính giá lăn bánh tự động, đăng ký lái thử và đặt cọc giữ xe qua cổng thanh toán quốc tế <strong>Stripe Checkout</strong>.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-controller="Cars" asp-action="Index" class="btn btn-auto-red btn-lg px-4">
+                        <i class="bi bi-car-front-fill me-2"></i>Khám phá Kho xe 2026
+                    </a>
+                    <a asp-controller="TestDrives" asp-action="Index" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-compass me-2"></i>Đăng ký Lái thử miễn phí
+                    </a>
+                    <a asp-controller="Home" asp-action="CostEstimator" class="btn btn-warning btn-lg px-4 fw-bold text-dark">
+                        <i class="bi bi-calculator-fill me-2"></i>Dự toán Lăn bánh
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="search-box-glass">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-funnel-fill text-danger"></i> Tìm Kiếm & Lọc Xe Nhanh
+                    </h5>
+                    <form asp-controller="Cars" asp-action="Index" method="get">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Từ khóa (Tên xe, Hãng xe, Động cơ...)</label>
+                            <input type="text" name="search" class="form-control" placeholder="VD: VinFast VF8, GLC 300, Mazda CX-5..." />
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Danh mục dòng xe</label>
+                                <select name="categoryId" class="form-select">
+                                    <option value="">-- Tất cả dòng xe --</option>
+                                    @foreach (var cat in Model.Categories)
+                                    {
+                                        <option value="@cat.Id">@cat.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Thương hiệu</label>
+                                <select name="brand" class="form-select">
+                                    <option value="">-- Tất cả hãng --</option>
+                                    @foreach (var b in Model.Brands)
+                                    {
+                                        <option value="@b">@b</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Tầm giá</label>
+                                <select name="priceRange" class="form-select">
+                                    <option value="">-- Mọi mức giá --</option>
+                                    <option value="under-1000">Dưới 1 tỷ VNĐ</option>
+                                    <option value="1000-1600">Từ 1 tỷ - 1.6 tỷ VNĐ</option>
+                                    <option value="1600-2500">Từ 1.6 tỷ - 2.5 tỷ VNĐ</option>
+                                    <option value="over-2500">Trên 2.5 tỷ VNĐ</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Nhiên liệu</label>
+                                <select name="fuelType" class="form-select">
+                                    <option value="">-- Mọi loại --</option>
+                                    <option value="Điện (EV)">Điện (EV - 0% Trước bạ)</option>
+                                    <option value="Hybrid">Xăng lai Điện (Hybrid)</option>
+                                    <option value="Xăng">Động cơ Xăng</option>
+                                    <option value="Dầu Diesel">Động cơ Dầu Diesel</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-auto-red w-100 py-2">
+                            <i class="bi bi-search me-2"></i>Tìm Kiếm Xe Phù Hợp Ngay
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 Tiện ích nổi bật -->
+<section class="py-4 bg-white border-bottom shadow-sm">
+    <div class="container">
+        <div class="row g-3 text-center text-md-start">
+            <div class="col-6 col-lg-3 d-flex align-items-center gap-3">
+                <div class="bg-danger bg-opacity-10 text-danger rounded-3 p-3 fs-4"><i class="bi bi-credit-card-2-front"></i></div>
+                <div>
+                    <div class="fw-bold">Thanh toán đa phương thức</div>
+                    <div class="small text-muted">Thẻ quốc tế, VietQR, Stripe & Trả góp</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3 d-flex align-items-center gap-3">
+                <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-3 fs-4"><i class="bi bi-envelope-paper-heart"></i></div>
+                <div>
+                    <div class="fw-bold">Xác nhận đơn tức thì</div>
+                    <div class="small text-muted">Gửi biên nhận & lịch hẹn qua Email</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3 d-flex align-items-center gap-3">
+                <div class="bg-success bg-opacity-10 text-success rounded-3 p-3 fs-4"><i class="bi bi-calculator"></i></div>
+                <div>
+                    <div class="fw-bold">Dự toán Lăn bánh & Trả góp</div>
+                    <div class="small text-muted">Tính thuế trước bạ & lãi vay chuẩn</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3 d-flex align-items-center gap-3">
+                <div class="bg-warning bg-opacity-15 text-dark rounded-3 p-3 fs-4"><i class="bi bi-tools"></i></div>
+                <div>
+                    <div class="fw-bold">Bảo dưỡng Dịch vụ 3S</div>
+                    <div class="small text-muted">Đặt hẹn bảo dưỡng trực tuyến</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Danh mục Dòng xe -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="text-danger fw-bold small text-uppercase">Phân khúc đa dạng</span>
+                <h2 class="fw-bold mb-0">Danh Mục Dòng Xe Ô Tô</h2>
+            </div>
+            <a asp-controller="Cars" asp-action="Index" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                Xem tất cả dòng xe <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="row g-3">
+            @foreach (var cat in Model.Categories)
+            {
+                <div class="col-6 col-md-4 col-lg-2">
+                    <a asp-controller="Cars" asp-action="Index" asp-route-categoryId="@cat.Id" class="category-card">
+                        <div class="category-icon">
+                            <i class="bi @(string.IsNullOrEmpty(cat.IconClass) ? "bi-car-front-fill" : cat.IconClass)"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1">@cat.Name</h6>
+                        <div class="small text-muted">@cat.Cars.Count(c => c.IsActive) mẫu xe</div>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Slide Các Hãng Xe Hiện Có (Ảnh Logo Chính Hãng Thật 100%) -->
+<section class="py-5 bg-light border-top">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
+            <div>
+                <span class="text-danger fw-bold small text-uppercase">Đối tác phân phối chính hãng</span>
+                <h2 class="fw-bold mb-0">Các Hãng Xe Hiện Có Tại Showroom</h2>
+            </div>
+            <p class="small text-muted mb-0 mt-2 mt-md-0">
+                <i class="bi bi-hand-index-thumb text-danger me-1"></i>Di chuột để tạm dừng hoặc nhấn vào logo hãng để lọc xe theo thương hiệu
+            </p>
+        </div>
+
+        <div class="brand-slider-wrapper">
+            <div class="brand-slider-track">
+                @* Lặp 2 vòng liên tiếp để hiệu ứng trượt ngang vô tận (infinite loop) không bị ngắt quãng *@
+                @for (int loop = 0; loop < 2; loop++)
+                {
+                    foreach (var b in brandLogos)
+                    {
+                        <a asp-controller="Cars" asp-action="Index" asp-route-brand="@b.Name" class="brand-logo-card" title="Xem các dòng xe @b.Name">
+                            <img src="~/images/brands/@b.File" alt="Logo @b.Name" loading="lazy" />
+                            <span>@b.Name</span>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Xe Nổi Bật -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
+            <div>
+                <span class="text-danger fw-bold small text-uppercase">Được quan tâm nhất</span>
+                <h2 class="fw-bold mb-0">Các Dòng Xe Nổi Bật & Ưu Đãi Đặc Biệt</h2>
+            </div>
+            <div class="d-flex gap-2 mt-2 mt-md-0">
+                <a asp-controller="Cars" asp-action="Compare" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                    <i class="bi bi-intersect me-1"></i>So sánh thông số xe
+                </a>
+                <a asp-controller="Cars" asp-action="Index" class="btn btn-dark btn-sm rounded-pill px-3">
+                    Toàn bộ kho xe <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var car in Model.FeaturedCars)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <partial name="_CarCardPartial" model="car" />
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Banner CTA: Đặt cọc trực tuyến Stripe & Đăng ký lái thử -->
+<section class="py-5">
+    <div class="container">
+        <div class="rounded-4 p-4 p-lg-5 text-white shadow-lg" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #991b1b 100%);">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <span class="badge bg-warning text-dark fw-bold mb-2">QUY TRÌNH MUA XE TRỰC TUYẾN 4.0</span>
+                    <h3 class="fw-bold mb-2">Đặt Xe Tư Vấn Miễn Phí Hoặc Đặt Cọc Giữ Suất Ưu Đãi Qua Stripe</h3>
+                    <p class="text-light opacity-75 mb-0">
+                        Lựa chọn linh hoạt giữa <strong>Yêu cầu tư vấn (Không cọc)</strong> hoặc <strong>Đặt cọc trực tuyến qua Stripe Checkout</strong>. Hệ thống xử lý Webhook cập nhật trạng thái đơn hàng tự động và gửi Email xác nhận SMTP ngay lập tức.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
+                    <a asp-controller="Orders" asp-action="Create" class="btn btn-auto-red btn-lg">
+                        <i class="bi bi-credit-card-2-front me-2"></i>Đặt Xe Trực Tuyến
+                    </a>
+                    <a asp-controller="Home" asp-action="Services" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-calendar2-check me-2"></i>Đặt Hẹn Dịch Vụ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Tin tức Ô tô & Câu hỏi thường gặp FAQ -->
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <div class="row g-5">
+            <!-- Tin tức -->
+            <div class="col-lg-7">
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <span class="text-danger fw-bold small text-uppercase">Chuyên mục thông tin</span>
+                        <h3 class="fw-bold mb-0">Tin Tức & Đánh Giá Xe Mới Nhất</h3>
+                    </div>
+                    <a asp-controller="Home" asp-action="News" class="btn btn-outline-dark btn-sm rounded-pill">Xem tất cả</a>
+                </div>
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var item in Model.LatestNews)
+                    {
+                        <div class="card border rounded-4 overflow-hidden shadow-sm">
+                            <div class="row g-0 align-items-center">
+                                <div class="col-md-4">
+                                    <img src="@item.ThumbnailUrl" alt="@item.Title" class="img-fluid w-100" style="height:165px;object-fit:cover;" />
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="card-body">
+                                        <div class="d-flex gap-2 align-items-center small text-muted mb-1">
+                                            <span class="badge bg-danger bg-opacity-10 text-danger">@item.Category</span>
+                                            <span><i class="bi bi-calendar3 me-1"></i>@item.PublishedAt.ToString("dd/MM/yyyy")</span>
+                                            <span><i class="bi bi-eye me-1"></i>@item.ViewCount lượt xem</span>
+                                        </div>
+                                        <h6 class="fw-bold mb-1">
+                                            <a asp-controller="Home" asp-action="NewsDetail" asp-route-id="@item.Id" class="text-dark text-decoration-none">
+                                                @item.Title
+                                            </a>
+                                        </h6>
+                                        <p class="small text-secondary mb-2">@item.Summary</p>
+                                        <a asp-controller="Home" asp-action="NewsDetail" asp-route-id="@item.Id" class="small fw-bold text-danger text-decoration-none">
+                                            Đọc chi tiết <i class="bi bi-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- FAQ -->
+            <div class="col-lg-5">
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <span class="text-danger fw-bold small text-uppercase">Hỗ trợ khách hàng</span>
+                        <h3 class="fw-bold mb-0">Câu Hỏi Thường Gặp (FAQ)</h3>
+                    </div>
+                    <a asp-controller="Home" asp-action="Faq" class="btn btn-outline-dark btn-sm rounded-pill">Tất cả FAQ</a>
+                </div>
+                <div class="accordion shadow-sm rounded-4 overflow-hidden" id="homeFaqAccordion">
+                    @for (int i = 0; i < Model.TopFaqs.Count; i++)
+                    {
+                        var faq = Model.TopFaqs[i];
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button @(i == 0 ? "" : "collapsed") fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapse@(faq.Id)">
+                                    @faq.Question
+                                </button>
+                            </h2>
+                            <div id="faqCollapse@(faq.Id)" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#homeFaqAccordion">
+                                <div class="accordion-body small text-secondary">
+                                    @faq.Answer
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

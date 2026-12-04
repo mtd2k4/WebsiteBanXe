@@ -1,0 +1,151 @@
+@model WebsiteBanXe.Models.NewsArticle
+@{
+    ViewData["Title"] = Model.Title;
+    var related = ViewBag.RelatedNews as List<WebsiteBanXe.Models.NewsArticle> ?? new();
+}
+
+<style>
+    .article-hero-banner {
+        background: linear-gradient(135deg, #0b0f19 0%, #111827 70%, #1e293b 100%);
+        color: #ffffff;
+        padding: 2.8rem 0 2.4rem;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .article-body-content {
+        font-size: 1.05rem;
+        line-height: 1.85;
+        color: #1e293b;
+    }
+
+    .article-body-content h3,
+    .article-body-content h4 {
+        font-weight: 800;
+        color: #0f172a;
+        margin-top: 1.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .article-body-content p {
+        margin-bottom: 1.2rem;
+    }
+
+    .related-item-card {
+        transition: all 0.2s ease;
+        border-radius: 14px;
+        padding: 0.5rem;
+    }
+
+    .related-item-card:hover {
+        background: #f8fafc;
+    }
+</style>
+
+<!-- HEADER BÀI VIẾT -->
+<section class="article-hero-banner">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index" class="text-light opacity-75 text-decoration-none">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="News" class="text-light opacity-75 text-decoration-none">Tin tức & Đánh giá</a></li>
+                <li class="breadcrumb-item active text-danger fw-semibold">@Model.Category</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="badge bg-danger rounded-pill px-3 py-2">@Model.Category</span>
+            <span class="badge bg-white bg-opacity-10 text-white rounded-pill px-3 py-2">
+                <i class="bi bi-clock me-1"></i>5 phút đọc
+            </span>
+        </div>
+
+        <h1 class="fw-extrabold display-6 mb-3 lh-sm">@Model.Title</h1>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2">
+            <div class="d-flex flex-wrap align-items-center gap-4 small text-light opacity-75">
+                <span><i class="bi bi-person-circle text-danger me-1"></i>Tác giả: <strong class="text-white">@Model.Author</strong></span>
+                <span><i class="bi bi-calendar3 text-danger me-1"></i>Ngày đăng: @Model.PublishedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                <span><i class="bi bi-eye text-danger me-1"></i>@Model.ViewCount lượt xem</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3"
+                    onclick="navigator.clipboard.writeText(window.location.href); if(window.AutoProSwal) AutoProSwal.toast('success', 'Đã sao chép liên kết bài viết vào bộ nhớ tạm!');">
+                <i class="bi bi-share-fill me-1"></i>Chia sẻ bài viết
+            </button>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+    <div class="row g-5 align-items-start">
+        <!-- NỘI DUNG BÀI VIẾT -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-lg-5">
+                <img src="@Model.ThumbnailUrl" alt="@Model.Title" class="img-fluid rounded-4 w-100 mb-4 shadow-sm" style="max-height:440px;object-fit:cover;" />
+
+                <div class="p-4 bg-light rounded-4 border-start border-4 border-danger fw-semibold text-dark mb-4">
+                    <i class="bi bi-quote fs-4 text-danger me-1"></i>@Model.Summary
+                </div>
+
+                <div class="article-body-content">
+                    @Html.Raw(Model.Content)
+                </div>
+
+                <div class="border-top mt-5 pt-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <a asp-action="News" class="btn btn-outline-dark rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách Tin tức
+                    </a>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small text-muted">Chia sẻ:</span>
+                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold"
+                                onclick="navigator.clipboard.writeText(window.location.href); if(window.AutoProSwal) AutoProSwal.toast('success', 'Đã sao chép đường dẫn bài viết!');">
+                            <i class="bi bi-link-45deg me-1"></i>Sao chép Link
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR BÀI VIẾT LIÊN QUAN -->
+        <div class="col-lg-4">
+            <div class="sticky-sidebar">
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                    <h5 class="fw-extrabold mb-3"><i class="bi bi-fire text-danger me-2"></i>Bài Viết Cùng Chuyên Mục</h5>
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var item in related)
+                        {
+                            <div class="d-flex gap-3 align-items-center border-bottom pb-3 related-item-card">
+                                <a asp-action="NewsDetail" asp-route-id="@item.Id" class="flex-shrink-0">
+                                    <img src="@item.ThumbnailUrl" class="rounded-3" style="width:96px;height:70px;object-fit:cover;" alt="@item.Title" />
+                                </a>
+                                <div>
+                                    <span class="badge bg-danger bg-opacity-10 text-danger mb-1" style="font-size:0.68rem;">@item.Category</span>
+                                    <a asp-action="NewsDetail" asp-route-id="@item.Id" class="fw-bold small text-dark text-decoration-none d-block lh-sm mb-1">
+                                        @item.Title
+                                    </a>
+                                    <span class="text-muted" style="font-size:0.74rem;"><i class="bi bi-calendar3 me-1"></i>@item.PublishedAt.ToString("dd/MM/yyyy")</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-dark text-white">
+                    <span class="badge bg-danger align-self-start mb-2">TƯ VẤN MUA XE 24/7</span>
+                    <h5 class="fw-extrabold text-warning mb-2">Khám Phá Showroom AutoPro</h5>
+                    <p class="small text-light opacity-75 mb-3">
+                        Trải nghiệm trực tiếp các dòng xe mới nhất, tính toán chi phí lăn bánh hoặc đặt lịch lái thử ngay hôm nay.
+                    </p>
+                    <a asp-controller="Cars" asp-action="Index" class="btn btn-auto-red rounded-pill w-100 mb-2 fw-bold">
+                        <i class="bi bi-car-front-fill me-1"></i>Xem Kho Xe Đang Bán
+                    </a>
+                    <a asp-controller="Home" asp-action="CostEstimator" class="btn btn-outline-light rounded-pill w-100 mb-2">
+                        <i class="bi bi-calculator me-1"></i>Tính Giá Lăn Bánh & Trả Góp
+                    </a>
+                    <a asp-controller="TestDrives" asp-action="Index" class="btn btn-outline-warning rounded-pill w-100">
+                        <i class="bi bi-speedometer2 me-1"></i>Đăng Ký Lái Thử Miễn Phí
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

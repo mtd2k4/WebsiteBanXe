@@ -1,0 +1,95 @@
+@model WebsiteBanXe.Models.AdminPaginationViewModel
+@if (Model != null)
+{
+    string BuildPageUrl(int targetPage, int? customPageSize = null)
+    {
+        var queryParams = new List<string>();
+        foreach (var kv in Model.RouteValues)
+        {
+            if (!string.IsNullOrWhiteSpace(kv.Value) &&
+                !string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(kv.Key, "pageSize", StringComparison.OrdinalIgnoreCase))
+            {
+                queryParams.Add($"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}");
+            }
+        }
+        queryParams.Add($"page={targetPage}");
+        queryParams.Add($"pageSize={customPageSize ?? Model.PageSize}");
+
+        string basePath = Url.Action(Model.ActionName, Model.ControllerName) ?? $"/Admin/{Model.ActionName}";
+        return $"{basePath}?{string.Join("&", queryParams)}";
+    }
+
+    int startPage = Math.Max(1, Model.CurrentPage - 2);
+    int endPage = Math.Min(Model.TotalPages, startPage + 4);
+    if (endPage - startPage < 4)
+    {
+        startPage = Math.Max(1, endPage - 4);
+    }
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 mt-3 border-top no-print">
+        <!-- Thông tin bản ghi & Chọn kích thước trang -->
+        <div class="d-flex flex-wrap align-items-center gap-3 small text-secondary">
+            <div>
+                Hiển thị <strong class="text-dark">@Model.StartItem – @Model.EndItem</strong> trên tổng số <strong class="text-danger">@Model.TotalItems</strong> bản ghi
+                <span class="text-muted ms-1">(Trang @Model.CurrentPage / @Model.TotalPages)</span>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span class="text-muted">Hiển thị:</span>
+                <select class="form-select form-select-sm rounded-pill fw-bold" style="width:92px;"
+                        onchange="window.location.href = this.value;">
+                    @foreach (var size in new[] { 5, 10, 20, 50 })
+                    {
+                        <option value="@BuildPageUrl(1, size)" selected="@(Model.PageSize == size)">@size dòng</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <!-- Nút chuyển trang -->
+        <nav aria-label="Admin Pagination">
+            <ul class="pagination pagination-sm mb-0 gap-1">
+                <!-- Trang đầu -->
+                <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link rounded-pill px-2 fw-semibold border" href="@BuildPageUrl(1)" title="Trang đầu">
+                        <i class="bi bi-chevron-double-left"></i>
+                    </a>
+                </li>
+
+                <!-- Trang trước -->
+                <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link rounded-pill px-3 fw-semibold border" href="@BuildPageUrl(Math.Max(1, Model.CurrentPage - 1))">
+                        <i class="bi bi-chevron-left me-1"></i>Trước
+                    </a>
+                </li>
+
+                <!-- Danh sách số trang -->
+                @for (int p = startPage; p <= endPage; p++)
+                {
+                    bool isActive = p == Model.CurrentPage;
+                    <li class="page-item @(isActive ? "active" : "")">
+                        <a class="page-link rounded-pill px-3 fw-extrabold border @(isActive ? "bg-danger border-danger text-white shadow-sm" : "text-dark")"
+                           href="@BuildPageUrl(p)">
+                            @p
+                        </a>
+                    </li>
+                }
+
+                <!-- Trang sau -->
+                <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link rounded-pill px-3 fw-semibold border" href="@BuildPageUrl(Math.Min(Model.TotalPages, Model.CurrentPage + 1))">
+                        Sau<i class="bi bi-chevron-right ms-1"></i>
+                    </a>
+                </li>
+
+                <!-- Trang cuối -->
+                <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link rounded-pill px-2 fw-semibold border" href="@BuildPageUrl(Model.TotalPages)" title="Trang cuối">
+                        <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}
+

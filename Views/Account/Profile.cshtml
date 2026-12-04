@@ -1,0 +1,524 @@
+@model WebsiteBanXe.Models.CustomerProfileViewModel
+@{
+    ViewData["Title"] = "Hồ Sơ Cá Nhân & My Garage - AutoPro Showroom 3S";
+    string activeTab = Model.ActiveTab;
+    string initials = string.IsNullOrWhiteSpace(Model.User.FullName)
+        ? "KH"
+        : string.Concat(Model.User.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(w => char.ToUpper(w[0])));
+}
+
+<style>
+    .garage-hero {
+        background: linear-gradient(135deg, #0b1120 0%, #1e293b 65%, #311018 100%);
+        color: #ffffff;
+        padding: 40px 0 36px;
+        border-bottom: 3px solid #dc2626;
+    }
+
+    .garage-avatar {
+        width: 78px;
+        height: 78px;
+        border-radius: 22px;
+        background: linear-gradient(135deg, #dc2626, #991b1b);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.7rem;
+        font-weight: 800;
+        box-shadow: 0 12px 28px rgba(220, 38, 38, 0.35);
+        border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .garage-kpi-card {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 16px;
+        padding: 16px 20px;
+        backdrop-filter: blur(8px);
+        height: 100%;
+    }
+
+    .garage-nav-pills .nav-link {
+        color: #334155;
+        font-weight: 700;
+        border-radius: 12px;
+        padding: 12px 20px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    .garage-nav-pills .nav-link:hover {
+        border-color: #cbd5e1;
+        background: #f8fafc;
+    }
+
+    .garage-nav-pills .nav-link.active {
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+    }
+
+    .order-step-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .order-step-item {
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .order-step-item.done {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .order-step-item.current {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+</style>
+
+<!-- HERO HỒ SƠ KHÁCH HÀNG & MY GARAGE -->
+<section class="garage-hero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-6">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="garage-avatar">@initials</div>
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="badge bg-danger rounded-pill px-3 py-1">
+                                <i class="bi bi-stars me-1"></i>@(Model.User.Role == "Admin" ? "QUẢN TRỊ VIÊN HỆ THỐNG" : "KHÁCH HÀNG THÂN THIẾT 3S")
+                            </span>
+                            <span class="small text-white-50">
+                                Thành viên từ @Model.User.CreatedAt.ToString("dd/MM/yyyy")
+                            </span>
+                        </div>
+                        <h2 class="fw-bold mb-1">@Model.User.FullName</h2>
+                        <div class="d-flex flex-wrap gap-3 small text-light opacity-75">
+                            <span><i class="bi bi-envelope-fill text-danger me-1"></i>@Model.User.Email</span>
+                            <span><i class="bi bi-telephone-fill text-danger me-1"></i>@Model.User.Phone</span>
+                            @if (!string.IsNullOrWhiteSpace(Model.User.Address))
+                            {
+                                <span><i class="bi bi-geo-alt-fill text-danger me-1"></i>@Model.User.Address</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="row g-3">
+                    <div class="col-6 col-sm-3">
+                        <div class="garage-kpi-card text-center">
+                            <div class="fs-3 fw-bold text-white">@Model.TotalOrders</div>
+                            <div class="small text-white-50">Đơn đặt xe</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="garage-kpi-card text-center">
+                            <div class="fs-3 fw-bold text-success">@Model.PaidDepositCount</div>
+                            <div class="small text-white-50">Đã đặt cọc</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="garage-kpi-card text-center">
+                            <div class="fs-3 fw-bold text-info">@Model.TestDrives.Count</div>
+                            <div class="small text-white-50">Lịch lái thử</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="garage-kpi-card text-center">
+                            <div class="fs-3 fw-bold text-warning">@Model.ServiceBookings.Count</div>
+                            <div class="small text-white-50">Bảo dưỡng 3S</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+    <!-- THANH ĐIỀU HƯỚNG TAB MY GARAGE -->
+    <ul class="nav nav-pills garage-nav-pills gap-2 mb-4" id="garageTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "orders" ? "active" : "")" id="orders-tab"
+                    data-bs-toggle="pill" data-bs-target="#tab-orders" type="button" role="tab">
+                <i class="bi bi-car-front-fill text-danger me-2"></i>Đơn Đặt Xe &amp; Hợp Đồng (@Model.Orders.Count)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "testdrives" ? "active" : "")" id="testdrives-tab"
+                    data-bs-toggle="pill" data-bs-target="#tab-testdrives" type="button" role="tab">
+                <i class="bi bi-compass-fill text-primary me-2"></i>Lịch Hẹn Lái Thử (@Model.TestDrives.Count)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "services" ? "active" : "")" id="services-tab"
+                    data-bs-toggle="pill" data-bs-target="#tab-services" type="button" role="tab">
+                <i class="bi bi-tools text-success me-2"></i>Bảo Dưỡng Dịch Vụ 3S (@Model.ServiceBookings.Count)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "settings" ? "active" : "")" id="settings-tab"
+                    data-bs-toggle="pill" data-bs-target="#tab-settings" type="button" role="tab">
+                <i class="bi bi-person-gear text-warning me-2"></i>Hồ Sơ &amp; Đổi Mật Khẩu
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- TAB 1: GARA ĐƠN ĐẶT XE & HỢP ĐỒNG -->
+        <div class="tab-pane fade @(activeTab == "orders" ? "show active" : "")" id="tab-orders" role="tabpanel">
+            @if (!Model.Orders.Any())
+            {
+                <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+                    <div class="mb-3">
+                        <span class="bg-danger bg-opacity-10 text-danger rounded-circle p-3 d-inline-flex">
+                            <i class="bi bi-car-front display-5"></i>
+                        </span>
+                    </div>
+                    <h5 class="fw-bold">Bạn chưa có đơn đặt xe nào trong My Garage</h5>
+                    <p class="text-secondary small mb-4">Khám phá các dòng xe VinFast, Mercedes-Benz, BMW, Toyota, Mazda chính hãng và đặt cọc trực tuyến ngay hôm nay.</p>
+                    <div>
+                        <a asp-controller="Cars" asp-action="Index" class="btn btn-auto-red rounded-pill px-4 py-2 fw-bold">
+                            <i class="bi bi-search me-2"></i>Khám Phá Danh Mục Xe Ngay
+                        </a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-4">
+                    @foreach (var o in Model.Orders)
+                    {
+                        bool isPaid = o.PaymentStatus == "Paid";
+                        <div class="card border-0 shadow-sm rounded-4 p-4">
+                            <div class="row align-items-center g-4">
+                                <div class="col-md-3">
+                                    <div class="position-relative rounded-3 overflow-hidden border bg-light" style="height: 155px;">
+                                        <img src="@(o.Car?.ThumbnailUrl ?? "/images/cars/default-car.jpg")"
+                                             alt="@(o.Car?.Name)"
+                                             class="w-100 h-100" style="object-fit: cover;" />
+                                        <span class="badge bg-dark position-absolute top-0 start-0 m-2">@o.OrderCode</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        @if (o.OrderType == "StripeDeposit")
+                                        {
+                                            <span class="badge bg-primary"><i class="bi bi-stripe me-1"></i>Đặt cọc trực tuyến Stripe</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Đặt lịch tư vấn &amp; Giữ xe</span>
+                                        }
+                                        <span class="badge @(isPaid ? "bg-success" : "bg-warning text-dark")">
+                                            @(isPaid ? "Đã thanh toán cọc" : o.PaymentStatus)
+                                        </span>
+                                        <span class="small text-muted">
+                                            <i class="bi bi-calendar3 me-1"></i>@o.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                                        </span>
+                                    </div>
+
+                                    <h5 class="fw-bold mb-1">
+                                        <a asp-controller="Cars" asp-action="Details" asp-route-id="@o.CarId" class="text-dark text-decoration-none">
+                                            @(o.Car?.Name ?? "Mẫu xe AutoPro")
+                                        </a>
+                                    </h5>
+
+                                    <div class="small text-secondary mb-2">
+                                        Ngoại thất: <strong class="text-dark">@o.SelectedColor</strong> •
+                                        Nội thất: <strong class="text-dark">@o.InteriorColor</strong> •
+                                        ĐK biển: <strong class="text-dark">@o.RegistrationProvince</strong>
+                                    </div>
+
+                                    <!-- Tiến độ xử lý đơn đặt xe -->
+                                    <div class="order-step-bar mt-2">
+                                        <span class="order-step-item done"><i class="bi bi-check-circle-fill me-1"></i>1. Tiếp nhận đơn</span>
+                                        <span class="order-step-item @(isPaid || o.OrderStatus == "DepositPaid" || o.OrderStatus == "ProcessingDelivery" || o.OrderStatus == "Completed" ? "done" : "current")">
+                                            <i class="bi @(isPaid ? "bi-check-circle-fill" : "bi-arrow-right-circle") me-1"></i>2. Đặt cọc giữ xe
+                                        </span>
+                                        <span class="order-step-item @(o.OrderStatus == "ProcessingDelivery" || o.OrderStatus == "Completed" ? "done" : "")">
+                                            3. Phân bổ số VIN &amp; Đăng ký
+                                        </span>
+                                        <span class="order-step-item @(o.OrderStatus == "Completed" ? "done" : "")">
+                                            4. Bàn giao xe 3S
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-3 border-start-md ps-md-4">
+                                    <div class="small text-muted">Giá xe hợp đồng:</div>
+                                    <div class="fw-bold text-dark fs-6 mb-1">@o.CarPrice.ToString("N0") VNĐ</div>
+
+                                    <div class="small text-muted">Tiền đặt cọc giữ xe:</div>
+                                    <div class="fw-bold text-danger fs-5 mb-3">@o.DepositAmount.ToString("N0") VNĐ</div>
+
+                                    <div class="d-grid gap-2">
+                                        <a asp-controller="Orders" asp-action="Contract" asp-route-orderCode="@o.OrderCode"
+                                           class="btn btn-dark btn-sm rounded-pill fw-bold">
+                                            <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Xem &amp; In Hợp Đồng (PDF)
+                                        </a>
+                                        <a asp-controller="Orders" asp-action="Success" asp-route-orderCode="@o.OrderCode"
+                                           class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold">
+                                            <i class="bi bi-receipt me-1"></i>Chi Tiết Biên Nhận
+                                        </a>
+                                        @if (o.OrderType == "StripeDeposit" && !isPaid)
+                                        {
+                                            <a asp-controller="Orders" asp-action="StripeCheckout" asp-route-orderCode="@o.OrderCode"
+                                               class="btn btn-auto-red btn-sm rounded-pill fw-bold">
+                                                <i class="bi bi-stripe me-1"></i>Thanh Toán Cọc Ngay
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- TAB 2: LỊCH HẸN LÁI THỬ -->
+        <div class="tab-pane fade @(activeTab == "testdrives" ? "show active" : "")" id="tab-testdrives" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-compass-fill text-primary me-2"></i>Danh Sách Lịch Hẹn Lái Thử Xe Của Bạn</h5>
+                    <a asp-controller="TestDrives" asp-action="Index" class="btn btn-sm btn-auto-red rounded-pill px-3 fw-bold">
+                        <i class="bi bi-plus-circle me-1"></i>Đặt Lịch Lái Thử Mới
+                    </a>
+                </div>
+
+                @if (!Model.TestDrives.Any())
+                {
+                    <p class="text-muted mb-0">Bạn chưa có lịch hẹn lái thử nào. Hãy đăng ký trải nghiệm thực tế mẫu xe bạn yêu thích!</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Mã lịch hẹn</th>
+                                    <th>Mẫu xe trải nghiệm</th>
+                                    <th>Thời gian hẹn</th>
+                                    <th>Showroom 3S</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var td in Model.TestDrives)
+                                {
+                                    <tr>
+                                        <td class="fw-bold text-primary">@td.BookingCode</td>
+                                        <td class="fw-bold">@(td.Car?.Name ?? "Xe lái thử Showroom")</td>
+                                        <td>
+                                            <strong>@td.PreferredDate.ToString("dd/MM/yyyy")</strong>
+                                            <div class="small text-muted">@td.PreferredTimeSlot</div>
+                                        </td>
+                                        <td class="small">@td.ShowroomLocation</td>
+                                        <td>
+                                            <span class="badge @(td.Status == "Cancelled" ? "bg-secondary" : td.Status == "Pending" ? "bg-warning text-dark" : "bg-success")">
+                                                @td.Status
+                                            </span>
+                                            @if (!string.IsNullOrWhiteSpace(td.AdminNote))
+                                            {
+                                                <div class="small text-muted mt-1">@td.AdminNote</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (td.Status == "Pending")
+                                            {
+                                                <form asp-action="CancelTestDrive" method="post" class="swal-delete-form d-inline"
+                                                      data-confirm-title="Hủy lịch hẹn lái thử #@td.BookingCode?"
+                                                      data-confirm-text="Bạn có thể đặt lại lịch hẹn lái thử mới bất kỳ lúc nào.">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@td.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                                        <i class="bi bi-x-circle me-1"></i>Hủy hẹn
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="small text-muted">—</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- TAB 3: LỊCH BẢO DƯỠNG DỊCH VỤ 3S -->
+        <div class="tab-pane fade @(activeTab == "services" ? "show active" : "")" id="tab-services" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-tools text-success me-2"></i>Lịch Sử &amp; Phiếu Hẹn Bảo Dưỡng Dịch Vụ 3S</h5>
+                    <a asp-controller="Home" asp-action="Services" class="btn btn-sm btn-dark rounded-pill px-3 fw-bold">
+                        <i class="bi bi-calendar-plus me-1"></i>Đặt Lịch Bảo Dưỡng 3S
+                    </a>
+                </div>
+
+                @if (!Model.ServiceBookings.Any())
+                {
+                    <p class="text-muted mb-0">Bạn chưa có phiếu hẹn bảo dưỡng định kỳ hoặc chăm sóc xe 3S nào.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Mã phiếu</th>
+                                    <th>Xe &amp; Biển số</th>
+                                    <th>Hạng mục dịch vụ</th>
+                                    <th>Ngày &amp; Giờ hẹn</th>
+                                    <th>Chi phí dự kiến</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var sv in Model.ServiceBookings)
+                                {
+                                    <tr>
+                                        <td class="fw-bold text-success">@sv.ServiceCode</td>
+                                        <td>
+                                            <strong>@sv.CarModel</strong>
+                                            <div class="small text-muted">Biển số: <code>@sv.LicensePlate</code> • @(sv.CurrentMileage.ToString("N0")) km</div>
+                                        </td>
+                                        <td>@sv.ServiceType</td>
+                                        <td>
+                                            <strong>@sv.AppointmentDate.ToString("dd/MM/yyyy")</strong>
+                                            <div class="small text-muted">@sv.AppointmentTimeSlot</div>
+                                        </td>
+                                        <td class="fw-bold">
+                                            @(sv.EstimatedCost.HasValue && sv.EstimatedCost.Value > 0 ? $"{sv.EstimatedCost.Value:N0} đ" : "Báo giá tại xưởng")
+                                        </td>
+                                        <td>
+                                            <span class="badge @(sv.Status == "Cancelled" ? "bg-secondary" : sv.Status == "Pending" ? "bg-warning text-dark" : "bg-success")">
+                                                @sv.Status
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (sv.Status == "Pending")
+                                            {
+                                                <form asp-action="CancelServiceBooking" method="post" class="swal-delete-form d-inline"
+                                                      data-confirm-title="Hủy phiếu hẹn dịch vụ #@sv.ServiceCode?"
+                                                      data-confirm-text="Phiếu hẹn bảo dưỡng này sẽ chuyển sang trạng thái Đã hủy.">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@sv.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                                        <i class="bi bi-x-circle me-1"></i>Hủy hẹn
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="small text-muted">—</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- TAB 4: CẬP NHẬT HỒ SƠ & ĐỔI MẬT KHẨU -->
+        <div class="tab-pane fade @(activeTab == "settings" ? "show active" : "")" id="tab-settings" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                        <h5 class="fw-bold mb-1"><i class="bi bi-person-vcard-fill text-danger me-2"></i>Thông Tin Cá Nhân &amp; Địa Chỉ Giao Xe</h5>
+                        <p class="small text-secondary mb-3">Thông tin này sẽ được điền tự động khi bạn đặt cọc xe, in hợp đồng điện tử và đặt lịch lái thử.</p>
+
+                        <form asp-action="UpdateProfile" method="post" class="swal-loading-form"
+                              data-loading-title="Đang lưu hồ sơ cá nhân..."
+                              data-loading-text="Hệ thống đang cập nhật thông tin tài khoản của bạn...">
+                            @Html.AntiForgeryToken()
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Địa chỉ Email đăng nhập (Định danh)</label>
+                                <input type="email" class="form-control bg-light" value="@Model.User.Email" readonly />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Họ và tên khách hàng đứng tên hợp đồng *</label>
+                                <input type="text" name="fullName" class="form-control" value="@Model.User.FullName" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Số điện thoại liên hệ *</label>
+                                <input type="text" name="phone" class="form-control" value="@Model.User.Phone" required />
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label small fw-bold">Địa chỉ thường trú / Nhận bàn giao xe</label>
+                                <input type="text" name="address" class="form-control" value="@Model.User.Address"
+                                       placeholder="VD: Số 168 Đại lộ Hùng Vương, TP. Việt Trì, Phú Thọ" />
+                            </div>
+
+                            <button type="submit" class="btn btn-auto-red rounded-pill px-4 py-2 fw-bold">
+                                <i class="bi bi-save2-fill me-2"></i>Lưu Thông Tin Hồ Sơ
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                        <h5 class="fw-bold mb-1"><i class="bi bi-shield-lock-fill text-primary me-2"></i>Đổi Mật Khẩu Bảo Mật Tài Khoản</h5>
+                        <p class="small text-secondary mb-3">Sử dụng mật khẩu tối thiểu 6 ký tự để bảo vệ thông tin hợp đồng đặt cọc và lịch sử giao dịch.</p>
+
+                        <form asp-action="ChangePassword" method="post" class="swal-loading-form"
+                              data-loading-title="Đang cập nhật mật khẩu..."
+                              data-loading-text="Hệ thống đang xác thực và mã hóa mật khẩu mới...">
+                            @Html.AntiForgeryToken()
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Mật khẩu hiện tại *</label>
+                                <input type="password" name="currentPassword" class="form-control" placeholder="Nhập mật khẩu đang sử dụng..." required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Mật khẩu mới (Tối thiểu 6 ký tự) *</label>
+                                <input type="password" name="newPassword" class="form-control" placeholder="Nhập mật khẩu mới..." minlength="6" required />
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label small fw-bold">Xác nhận lại mật khẩu mới *</label>
+                                <input type="password" name="confirmPassword" class="form-control" placeholder="Nhập lại mật khẩu mới..." minlength="6" required />
+                            </div>
+
+                            <button type="submit" class="btn btn-dark rounded-pill px-4 py-2 fw-bold">
+                                <i class="bi bi-key-fill me-2"></i>Cập Nhật Mật Khẩu Mới
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

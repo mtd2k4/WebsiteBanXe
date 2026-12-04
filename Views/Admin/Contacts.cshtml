@@ -1,0 +1,116 @@
+@model List<WebsiteBanXe.Models.ContactMessage>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Yêu Cầu Liên Hệ & Tư Vấn Báo Giá";
+    int newCount = Model.Count(c => c.Status == "New");
+    int repliedCount = Model.Count(c => c.Status == "Replied");
+}
+
+<!-- CHỈ SỐ LIÊN HỆ -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Tổng Yêu Cầu Tư Vấn</div>
+                    <div class="fs-4 fw-extrabold text-dark">@Model.Count phiếu liên hệ</div>
+                </div>
+                <div class="admin-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-headset"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Yêu Cầu Mới Chờ Xử Lý</div>
+                    <div class="fs-4 fw-extrabold text-danger">@newCount yêu cầu mới</div>
+                </div>
+                <div class="admin-kpi-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-bell-fill"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Đã Tư Vấn & Phản Hồi</div>
+                    <div class="fs-4 fw-extrabold text-success">@repliedCount đã xử lý</div>
+                </div>
+                <div class="admin-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check2-all"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="admin-surface-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h5 class="fw-extrabold mb-0"><i class="bi bi-chat-left-dots-fill text-danger me-2"></i>Danh Sách Yêu Cầu Tư Vấn & Báo Giá</h5>
+            <span class="small text-muted">Cập nhật ghi chú tư vấn và trạng thái chăm sóc khách hàng</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>Khách hàng</th>
+                    <th>Chủ đề & Dòng xe quan tâm</th>
+                    <th>Nội dung câu hỏi chi tiết</th>
+                    <th>Thời gian gửi</th>
+                    <th style="min-width:265px;">Cập nhật kết quả tư vấn</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-5">Chưa có yêu cầu liên hệ nào.</td>
+                    </tr>
+                }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-dark fs-6">@item.FullName</div>
+                            <div class="fw-semibold text-primary"><i class="bi bi-telephone-fill me-1"></i>@item.Phone</div>
+                            <div class="text-muted">@item.Email</div>
+                        </td>
+                        <td>
+                            <div class="fw-extrabold text-danger">@item.Subject</div>
+                            @if (item.InterestedCar != null)
+                            {
+                                <span class="badge bg-dark rounded-pill mt-1">
+                                    <i class="bi bi-car-front me-1"></i>@item.InterestedCar.Name
+                                </span>
+                            }
+                        </td>
+                        <td style="max-width:260px;">
+                            <div class="text-dark">@item.Message</div>
+                        </td>
+                        <td class="text-muted">@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <form asp-action="ReplyContact" method="post" class="swal-loading-form bg-light p-2 rounded-3 border"
+                                  data-loading-title="Đang lưu phản hồi tư vấn..."
+                                  data-loading-text="Đang cập nhật hồ sơ chăm sóc khách hàng...">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <select name="status" class="form-select form-select-sm fw-bold mb-1">
+                                    <option value="New" selected="@(item.Status == "New")">New (Yêu cầu mới)</option>
+                                    <option value="Replied" selected="@(item.Status == "Replied")">Replied (Đã phản hồi)</option>
+                                    <option value="Closed" selected="@(item.Status == "Closed")">Closed (Đã hoàn tất)</option>
+                                </select>
+                                <input type="text" name="adminReply" value="@item.AdminReply" class="form-control form-control-sm mb-1" placeholder="Ghi chú nội dung đã báo giá/tư vấn..." />
+                                <button type="submit" class="btn btn-sm btn-danger rounded-pill w-100 fw-bold">
+                                    <i class="bi bi-check2-circle me-1"></i>Lưu Trạng Thái
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_AdminPagination", ViewBag.Pagination as WebsiteBanXe.Models.AdminPaginationViewModel)
+</div>

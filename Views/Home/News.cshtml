@@ -1,0 +1,352 @@
+@model List<WebsiteBanXe.Models.NewsArticle>
+@{
+    ViewData["Title"] = "Chuyên Trang Tin Tức Ô Tô, Đánh Giá Xe & Sự Kiện";
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    var selectedCategory = ViewBag.SelectedCategory as string;
+    var searchKeyword = ViewBag.Search as string;
+    var featuredArticle = Model.FirstOrDefault();
+}
+
+<style>
+    .news-hero {
+        background: radial-gradient(circle at 80% 20%, rgba(225, 29, 72, 0.25), transparent 45%),
+                    linear-gradient(135deg, #0b0f19 0%, #111827 65%, #1e293b 100%);
+        padding: 3rem 0 2.6rem;
+        color: #fff;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .news-filter-bar {
+        background: #ffffff;
+        border-radius: 18px;
+        padding: 1rem 1.25rem;
+        box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.08);
+        border: 1px solid #e2e8f0;
+        margin-top: -1.6rem;
+        position: relative;
+        z-index: 5;
+    }
+
+    .news-cat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.48rem 1.05rem;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.84rem;
+        text-decoration: none;
+        border: 1.5px solid #e2e8f0;
+        background: #f8fafc;
+        color: #334155;
+        transition: all 0.2s ease;
+    }
+
+    .news-cat-pill:hover {
+        border-color: #cbd5e1;
+        color: #0f172a;
+        background: #f1f5f9;
+    }
+
+    .news-cat-pill.active {
+        background: #e11d48;
+        color: #ffffff;
+        border-color: #e11d48;
+        box-shadow: 0 6px 15px rgba(225, 29, 72, 0.25);
+    }
+
+    .spotlight-card {
+        background: #ffffff;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 18px 40px -15px rgba(15, 23, 42, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .spotlight-card:hover {
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.16);
+    }
+
+    .spotlight-img-wrap {
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+        min-height: 330px;
+    }
+
+    .spotlight-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .spotlight-card:hover .spotlight-img-wrap img {
+        transform: scale(1.04);
+    }
+
+    .magazine-card {
+        background: #ffffff;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.07);
+        transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .magazine-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.14);
+        border-color: #cbd5e1;
+    }
+
+    .magazine-thumb-wrap {
+        position: relative;
+        height: 220px;
+        overflow: hidden;
+        background: #0f172a;
+    }
+
+    .magazine-thumb-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.45s ease;
+    }
+
+    .magazine-card:hover .magazine-thumb-wrap img {
+        transform: scale(1.06);
+    }
+
+    .magazine-cat-badge {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        background: rgba(15, 23, 42, 0.85);
+        backdrop-filter: blur(6px);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.75rem;
+        padding: 0.35rem 0.85rem;
+        border-radius: 50px;
+        border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .magazine-title-link {
+        color: #0f172a;
+        text-decoration: none;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        transition: color 0.2s ease;
+    }
+
+    .magazine-card:hover .magazine-title-link {
+        color: #e11d48;
+    }
+</style>
+
+<!-- HERO HEADER -->
+<section class="news-hero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-danger bg-opacity-25 border border-danger border-opacity-50 text-white small fw-semibold mb-3">
+                    <i class="bi bi-journal-richtext text-danger"></i> CHUYÊN TRANG TẠP CHÍ & TIN TỨC AUTOPRO
+                </div>
+                <h1 class="fw-extrabold display-6 mb-2">Tin Tức Thị Trường, Đánh Giá Xe Chuyên Sâu & Ưu Đãi</h1>
+                <p class="text-light opacity-75 mb-0">
+                    Cập nhật xu hướng xe điện thông minh, so sánh vận hành thực tế, kinh nghiệm chăm sóc ô tô và chương trình khuyến mãi mới nhất.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <div class="d-inline-flex align-items-center gap-3 bg-white bg-opacity-10 rounded-4 p-3 border border-white border-opacity-10">
+                    <div class="fs-2 text-danger"><i class="bi bi-newspaper"></i></div>
+                    <div class="text-start">
+                        <div class="fw-extrabold fs-5 text-white">@Model.Count Bài Viết</div>
+                        <div class="small text-light opacity-75">Biên tập bởi đội ngũ chuyên gia AutoPro</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <!-- THANH LỌC CHUYÊN MỤC & TÌM KIẾM -->
+    <div class="news-filter-bar mb-5">
+        <div class="row g-3 align-items-center justify-content-between">
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a asp-action="News" class="news-cat-pill @(string.IsNullOrEmpty(selectedCategory) ? "active" : "")">
+                        <i class="bi bi-grid-fill"></i> Tất cả chuyên mục
+                    </a>
+                    @foreach (var cat in categories)
+                    {
+                        <a asp-action="News" asp-route-category="@cat" class="news-cat-pill @(selectedCategory == cat ? "active" : "")">
+                            <i class="bi bi-bookmark-star-fill"></i> @cat
+                        </a>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <form asp-action="News" method="get" class="d-flex gap-2">
+                    @if (!string.IsNullOrEmpty(selectedCategory))
+                    {
+                        <input type="hidden" name="category" value="@selectedCategory" />
+                    }
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-secondary"></i></span>
+                        <input type="text" name="search" value="@searchKeyword" class="form-control border-start-0" placeholder="Tìm bài đánh giá, mẹo sử dụng xe..." />
+                        <button type="submit" class="btn btn-dark fw-semibold px-3">Tìm kiếm</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center my-4">
+            <div class="display-4 text-muted mb-3"><i class="bi bi-journal-x"></i></div>
+            <h4 class="fw-bold">Không tìm thấy bài viết phù hợp</h4>
+            <p class="text-secondary mb-4">Không có bài viết nào khớp với từ khóa hoặc chuyên mục bạn đang lọc.</p>
+            <div>
+                <a asp-action="News" class="btn btn-auto-red rounded-pill px-4">Xem tất cả bài viết</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- BÀI VIẾT TIÊU ĐIỂM (SPOTLIGHT) -->
+        @if (featuredArticle != null && string.IsNullOrEmpty(searchKeyword))
+        {
+            <div class="spotlight-card mb-5">
+                <div class="row g-0">
+                    <div class="col-lg-7">
+                        <a asp-action="NewsDetail" asp-route-id="@featuredArticle.Id" class="d-block h-100">
+                            <div class="spotlight-img-wrap">
+                                <img src="@featuredArticle.ThumbnailUrl" alt="@featuredArticle.Title" />
+                                <span class="position-absolute top-0 start-0 m-3 badge bg-danger px-3 py-2 rounded-pill shadow">
+                                    <i class="bi bi-fire me-1"></i>TIÊU ĐIỂM TRONG TUẦN
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-lg-5 d-flex flex-column justify-content-between p-4 p-lg-5">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                <span class="badge bg-danger bg-opacity-10 text-danger px-3 py-1 rounded-pill fw-bold">@featuredArticle.Category</span>
+                                <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>@featuredArticle.PublishedAt.ToString("dd/MM/yyyy")</span>
+                                <span class="small text-muted">• <i class="bi bi-eye me-1"></i>@featuredArticle.ViewCount lượt đọc</span>
+                            </div>
+                            <h3 class="fw-extrabold mb-3 lh-sm">
+                                <a asp-action="NewsDetail" asp-route-id="@featuredArticle.Id" class="text-dark text-decoration-none">
+                                    @featuredArticle.Title
+                                </a>
+                            </h3>
+                            <p class="text-secondary mb-4">
+                                @featuredArticle.Summary
+                            </p>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-circle bg-dark text-white d-inline-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;font-size:0.85rem;">
+                                    AP
+                                </div>
+                                <div>
+                                    <div class="fw-bold small">@featuredArticle.Author</div>
+                                    <div class="text-muted" style="font-size:0.72rem;">5 phút đọc chuyên sâu</div>
+                                </div>
+                            </div>
+                            <a asp-action="NewsDetail" asp-route-id="@featuredArticle.Id" class="btn btn-auto-red rounded-pill px-4 fw-bold btn-sm">
+                                Đọc bài viết <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- DANH SÁCH BÀI VIẾT CHUYÊN MỤC -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-extrabold mb-0">
+                <i class="bi bi-collection-play-fill text-danger me-2"></i>
+                @(string.IsNullOrEmpty(selectedCategory) ? "Mới Nhất Trên Tạp Chí AutoPro" : $"Chuyên mục: {selectedCategory}")
+            </h4>
+            <span class="small text-muted">Hiển thị @Model.Count bài viết</span>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var item in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <article class="magazine-card">
+                        <div>
+                            <a asp-action="NewsDetail" asp-route-id="@item.Id" class="d-block">
+                                <div class="magazine-thumb-wrap">
+                                    <img src="@item.ThumbnailUrl" alt="@item.Title" />
+                                    <span class="magazine-cat-badge">
+                                        <i class="bi bi-tag-fill text-danger me-1"></i>@item.Category
+                                    </span>
+                                </div>
+                            </a>
+                            <div class="p-4 pb-2">
+                                <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                                    <span><i class="bi bi-calendar3 me-1"></i>@item.PublishedAt.ToString("dd/MM/yyyy")</span>
+                                    <span><i class="bi bi-eye me-1"></i>@item.ViewCount lượt xem</span>
+                                </div>
+                                <h5 class="fw-bold mb-2 lh-base">
+                                    <a asp-action="NewsDetail" asp-route-id="@item.Id" class="magazine-title-link">@item.Title</a>
+                                </h5>
+                                <p class="small text-secondary mb-0" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+                                    @item.Summary
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="px-4 pb-4 pt-2">
+                            <div class="d-flex justify-content-between align-items-center border-top pt-3 small">
+                                <span class="text-muted fw-semibold"><i class="bi bi-person-badge text-danger me-1"></i>@item.Author</span>
+                                <a asp-action="NewsDetail" asp-route-id="@item.Id" class="fw-bold text-danger text-decoration-none">
+                                    Đọc tiếp <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 px-4 pb-3 mt-4">
+            @await Html.PartialAsync("_AdminPagination", ViewBag.Pagination as WebsiteBanXe.Models.AdminPaginationViewModel)
+        </div>
+    }
+
+    <!-- CTA BANNER CUỐI TRANG -->
+    <div class="card border-0 rounded-4 bg-dark text-white p-4 p-lg-5 mt-5 shadow-sm">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">TRẢI NGHIỆM THỰC TẾ</span>
+                <h3 class="fw-extrabold mb-2">Bạn Muốn Cầm Lái Thử Các Mẫu Xe Vừa Đánh Giá?</h3>
+                <p class="text-light opacity-75 mb-0">
+                    Đặt lịch lái thử miễn phí tại Showroom 3S hoặc sử dụng công cụ tính giá lăn bánh & trả góp chính xác từng tỉnh thành.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
+                <a asp-controller="TestDrives" asp-action="Index" class="btn btn-auto-red rounded-pill px-4 fw-bold">
+                    <i class="bi bi-speedometer2 me-1"></i>Đăng Ký Lái Thử
+                </a>
+                <a asp-controller="Home" asp-action="CostEstimator" class="btn btn-outline-light rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-calculator me-1"></i>Tính Lăn Bánh
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,718 @@
+@using System.Text.RegularExpressions
+@model List<WebsiteBanXe.Models.Car>
+@{
+    ViewData["Title"] = "So Sánh Thông Số Kỹ Thuật & Chi Phí Các Dòng Xe";
+    var allCars = ViewBag.AllCars as List<WebsiteBanXe.Models.Car> ?? new();
+    var rollingCosts = ViewBag.RollingCosts as Dictionary<int, WebsiteBanXe.Models.CostBreakdown> ?? new();
+
+    int c1 = Model.ElementAtOrDefault(0)?.Id ?? 0;
+    int c2 = Model.ElementAtOrDefault(1)?.Id ?? 0;
+    int c3 = Model.ElementAtOrDefault(2)?.Id ?? 0;
+
+    // Tìm giá trị tốt nhất để gắn huy hiệu "Tốt nhất"
+    decimal minPrice = Model.Any() ? Model.Min(c => c.EffectivePrice) : 0;
+    int maxSeats = Model.Any() ? Model.Max(c => c.Seats) : 0;
+
+    int ExtractHp(string hpText)
+    {
+        if (string.IsNullOrWhiteSpace(hpText)) return 0;
+        var m = Regex.Match(hpText, @"\d+");
+        return m.Success && int.TryParse(m.Value, out int v) ? v : 0;
+    }
+
+    int maxHp = Model.Any() ? Model.Max(c => ExtractHp(c.HorsePower)) : 0;
+
+    string GetBrandLogo(string brand)
+    {
+        return (brand?.ToLowerInvariant() ?? "") switch
+        {
+            var b when b.Contains("vinfast") => "/images/brands/vinfast.png",
+            var b when b.Contains("mercedes") => "/images/brands/mercedes-benz.png",
+            var b when b.Contains("bmw") => "/images/brands/bmw.png",
+            var b when b.Contains("toyota") => "/images/brands/toyota.png",
+            var b when b.Contains("mazda") => "/images/brands/mazda.png",
+            var b when b.Contains("hyundai") => "/images/brands/hyundai.png",
+            var b when b.Contains("ford") => "/images/brands/ford.png",
+            var b when b.Contains("kia") => "/images/brands/kia.png",
+            var b when b.Contains("porsche") => "/images/brands/porsche.png",
+            var b when b.Contains("lexus") => "/images/brands/lexus.png",
+            var b when b.Contains("honda") => "/images/brands/honda.png",
+            var b when b.Contains("audi") => "/images/brands/audi.png",
+            _ => "/images/brands/vinfast.png"
+        };
+    }
+}
+
+<style>
+    .compare-hero {
+        background: linear-gradient(135deg, #090d16 0%, #0f172a 60%, #1e293b 100%);
+        color: #ffffff;
+        padding: 2.5rem 0;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .compare-slot-card {
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 18px;
+        overflow: hidden;
+        transition: all 0.25s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .compare-slot-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
+    }
+
+    .compare-slot-header {
+        background: #f8fafc;
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .compare-car-thumb {
+        position: relative;
+        height: 185px;
+        background: #0f172a;
+        overflow: hidden;
+    }
+
+    .compare-car-thumb img.car-photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+
+    .compare-slot-card:hover .compare-car-thumb img.car-photo {
+        transform: scale(1.05);
+    }
+
+    .compare-brand-badge {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(6px);
+        border-radius: 10px;
+        padding: 4px 10px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .compare-brand-badge img {
+        max-height: 22px;
+        max-width: 65px;
+        object-fit: contain;
+    }
+
+    .compare-section-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+        margin-bottom: 1.5rem;
+    }
+
+    .compare-section-header {
+        background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+        color: #ffffff;
+        padding: 1rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+    }
+
+    .compare-table {
+        margin-bottom: 0;
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .compare-table th.spec-label-col {
+        width: 22%;
+        background: #f8fafc;
+        color: #334155;
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 1rem 1.25rem;
+        vertical-align: middle;
+        border-right: 2px solid #e2e8f0;
+    }
+
+    .compare-table td.spec-val-col {
+        padding: 1rem 1.25rem;
+        vertical-align: middle;
+        font-size: 0.92rem;
+        color: #1e293b;
+    }
+
+    .compare-row-diff {
+        background-color: rgba(254, 242, 242, 0.35);
+    }
+
+    .winner-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        margin-left: 6px;
+    }
+
+    .feature-check-list {
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .feature-check-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 0.86rem;
+        line-height: 1.45;
+    }
+
+    @@media (max-width: 991.98px) {
+        .compare-table {
+            table-layout: auto;
+            min-width: 780px;
+        }
+    }
+</style>
+
+<!-- Header Banner -->
+<section class="compare-hero">
+    <div class="container">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <span class="badge bg-danger px-3 py-1 rounded-pill fw-semibold small mb-2">
+                    <i class="bi bi-sliders2-vertical me-1"></i>CÔNG CỤ ĐỐI CHIẾU THÔNG SỐ CHUYÊN SÂU
+                </span>
+                <h1 class="h2 fw-bold mb-1">Bàn Cân So Sánh Thông Số & Chi Phí Ô Tô</h1>
+                <p class="text-secondary small mb-0">
+                    Đặt tối đa 3 mẫu xe lên bàn cân để so sánh trực tiếp giá lăn bánh, công suất động cơ, kích thước khung gầm và gói an toàn ADAS.
+                </p>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <div class="small text-secondary mb-2">Chọn nhanh cặp so sánh tiêu biểu:</div>
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                    @if (allCars.Count >= 6)
+                    {
+                        <a asp-action="Compare"
+                           asp-route-car1="@allCars[0].Id"
+                           asp-route-car2="@allCars[1].Id"
+                           asp-route-car3="@allCars[2].Id"
+                           class="btn btn-sm btn-outline-light rounded-pill px-3">
+                            <i class="bi bi-lightning-charge text-warning me-1"></i>Top SUV Nổi Bật
+                        </a>
+                        <a asp-action="Compare"
+                           asp-route-car1="@allCars[3].Id"
+                           asp-route-car2="@allCars[4].Id"
+                           asp-route-car3="@allCars[5].Id"
+                           class="btn btn-sm btn-outline-light rounded-pill px-3">
+                            <i class="bi bi-award text-info me-1"></i>Sedan & Bán Tải
+                        </a>
+                    }
+                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="copyCompareUrl()">
+                        <i class="bi bi-share-fill me-1"></i>Sao chép link so sánh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-4">
+    <!-- 3 Cột Chọn Xe Trực Quan -->
+    <form id="compareSelectForm" asp-action="Compare" method="get" class="mb-4">
+        <div class="row g-3">
+            @for (int slot = 0; slot < 3; slot++)
+            {
+                var currentCar = Model.ElementAtOrDefault(slot);
+                string inputName = $"car{slot + 1}";
+                int selectedId = currentCar?.Id ?? 0;
+
+                <div class="col-lg-4">
+                    <div class="compare-slot-card">
+                        <div>
+                            <div class="compare-slot-header d-flex justify-content-between align-items-center gap-2">
+                                <span class="badge bg-dark rounded-pill px-3 py-1">MẪU XE #@(slot + 1)</span>
+                                <select name="@inputName" class="form-select form-select-sm fw-semibold" onchange="document.getElementById('compareSelectForm').submit()">
+                                    @if (slot == 2)
+                                    {
+                                        <option value="">-- Không chọn xe thứ 3 --</option>
+                                    }
+                                    @foreach (var item in allCars)
+                                    {
+                                        <option value="@item.Id" selected="@(item.Id == selectedId)">
+                                            [@item.Brand] @item.Name (@((item.EffectivePrice / 1000000m).ToString("N0")) tr)
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            @if (currentCar != null)
+                            {
+                                <div class="compare-car-thumb">
+                                    <a asp-action="Details" asp-route-id="@currentCar.Id">
+                                        <img src="@currentCar.ThumbnailUrl" alt="@currentCar.Name" class="car-photo" />
+                                    </a>
+                                    <div class="position-absolute top-0 start-0 m-2 d-flex gap-1">
+                                        <span class="badge bg-danger">@currentCar.FuelType</span>
+                                        @if (currentCar.DiscountPrice.HasValue && currentCar.DiscountPrice < currentCar.Price)
+                                        {
+                                            var discountM = Math.Round((currentCar.Price - currentCar.DiscountPrice.Value) / 1000000m, 0);
+                                            <span class="badge bg-warning text-dark fw-bold">-@discountM triệu</span>
+                                        }
+                                    </div>
+                                    <div class="compare-brand-badge">
+                                        <img src="@GetBrandLogo(currentCar.Brand)" alt="@currentCar.Brand" />
+                                    </div>
+                                </div>
+
+                                <div class="p-3">
+                                    <div class="small text-muted mb-1">
+                                        @(currentCar.Category?.Name ?? "Phân khúc chính hãng") • Đời @currentCar.Year
+                                    </div>
+                                    <h6 class="fw-bold mb-2">
+                                        <a asp-action="Details" asp-route-id="@currentCar.Id" class="text-dark text-decoration-none">
+                                            @currentCar.Name
+                                        </a>
+                                    </h6>
+                                    <div class="d-flex justify-content-between align-items-baseline">
+                                        <div>
+                                            <div class="fs-5 fw-bold text-danger">@currentCar.EffectivePrice.ToString("N0") đ</div>
+                                            @if (currentCar.DiscountPrice.HasValue && currentCar.DiscountPrice < currentCar.Price)
+                                            {
+                                                <div class="small text-muted text-decoration-line-through">@currentCar.Price.ToString("N0") đ</div>
+                                            }
+                                        </div>
+                                        <div class="text-end small">
+                                            <span class="text-muted">Trả góp từ:</span>
+                                            <div class="fw-bold text-primary">~@Math.Round(currentCar.EffectivePrice * 0.7m / 60m, 0).ToString("N0") đ/tháng</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-5 text-center my-auto">
+                                    <div class="bg-light rounded-circle d-inline-flex p-3 mb-2 text-secondary fs-3">
+                                        <i class="bi bi-plus-circle-dotted"></i>
+                                    </div>
+                                    <h6 class="fw-bold">Chưa chọn mẫu xe thứ 3</h6>
+                                    <p class="small text-muted mb-0">Chọn thêm 1 mẫu xe ở thanh chọn phía trên để đối chiếu 3 xe cùng lúc.</p>
+                                </div>
+                            }
+                        </div>
+
+                        @if (currentCar != null)
+                        {
+                            <div class="p-3 pt-0">
+                                <div class="d-flex gap-2 border-top pt-3">
+                                    <a asp-controller="Orders" asp-action="Create" asp-route-carId="@currentCar.Id" class="btn btn-auto-red btn-sm flex-grow-1">
+                                        <i class="bi bi-bag-check me-1"></i>Đặt xe
+                                    </a>
+                                    <a asp-controller="TestDrives" asp-action="Index" asp-route-carId="@currentCar.Id" class="btn btn-outline-dark btn-sm flex-grow-1">
+                                        <i class="bi bi-compass me-1"></i>Lái thử
+                                    </a>
+                                    <a asp-action="Details" asp-route-id="@currentCar.Id" class="btn btn-light border btn-sm" title="Xem chi tiết">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </form>
+
+    <!-- Thanh Công Cụ Lọc Nhanh Bảng So Sánh -->
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-4">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="chkOnlyDiff" onchange="toggleDiffOnly(this.checked)" />
+                    <label class="form-check-label fw-semibold small" for="chkOnlyDiff">
+                        Chỉ hiển thị các thông số có sự khác biệt
+                    </label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="chkShowWinner" checked onchange="toggleWinnerBadges(this.checked)" />
+                    <label class="form-check-label fw-semibold small" for="chkShowWinner">
+                        Tự động gắn nhãn <span class="winner-pill"><i class="bi bi-trophy-fill"></i> Tốt nhất</span>
+                    </label>
+                </div>
+            </div>
+            <div class="small text-muted">
+                Đang đối chiếu <strong>@Model.Count</strong> mẫu xe • Nhấn vào từng tiêu đề nhóm để thu gọn/mở rộng
+            </div>
+        </div>
+    </div>
+
+    <!-- NHÓM 1: CHI PHÍ SỞ HỮU & TÀI CHÍNH -->
+    <div class="compare-section-card">
+        <div class="compare-section-header" data-bs-toggle="collapse" data-bs-target="#secFinance">
+            <h6 class="fw-bold mb-0"><i class="bi bi-cash-coin text-warning me-2"></i>1. GIÁ BÁN, KHUYẾN MÃI & CHI PHÍ LĂN BÁNH TẠM TÍNH</h6>
+            <i class="bi bi-chevron-down"></i>
+        </div>
+        <div id="secFinance" class="collapse show">
+            <div class="table-responsive">
+                <table class="table table-bordered compare-table">
+                    <tbody>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Giá niêm yết chính hãng</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col text-muted">@car.Price.ToString("N0") VNĐ</td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Giá ưu đãi tại AutoPro</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col">
+                                    <span class="fw-bold text-danger fs-6">@car.EffectivePrice.ToString("N0") VNĐ</span>
+                                    @if (car.EffectivePrice == minPrice && Model.Count > 1)
+                                    {
+                                        <span class="winner-pill"><i class="bi bi-trophy-fill"></i> Giá tốt nhất</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Mức ưu đãi tiết kiệm ngay</th>
+                            @foreach (var car in Model)
+                            {
+                                var saved = car.Price - car.EffectivePrice;
+                                <td class="spec-val-col">
+                                    @if (saved > 0)
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger fw-bold">Tiết kiệm @saved.ToString("N0") đ</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Tặng gói phụ kiện chính hãng</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Chính sách Lệ phí trước bạ</th>
+                            @foreach (var car in Model)
+                            {
+                                var rc = rollingCosts.GetValueOrDefault(car.Id);
+                                <td class="spec-val-col">
+                                    @if (rc != null)
+                                    {
+                                        <strong>@rc.RegistrationTaxAmount.ToString("N0") VNĐ</strong>
+                                        <span class="small text-muted">(@rc.RegistrationTaxRate%)</span>
+                                        @if (rc.RegistrationTaxRate == 0)
+                                        {
+                                            <span class="winner-pill"><i class="bi bi-lightning-charge-fill"></i> Miễn 100% EV</span>
+                                        }
+                                    }
+                                </td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Tổng chi phí lăn bánh dự kiến</th>
+                            @foreach (var car in Model)
+                            {
+                                var rc = rollingCosts.GetValueOrDefault(car.Id);
+                                <td class="spec-val-col">
+                                    <div class="fw-bold text-dark">@(rc?.TotalRollingPrice.ToString("N0")) VNĐ</div>
+                                    <a asp-controller="Home" asp-action="CostEstimator" asp-route-carId="@car.Id" class="small text-danger text-decoration-none fw-semibold">
+                                        Xem bảng tính chi tiết <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                </td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Mức đặt cọc trực tuyến (Stripe)</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col fw-semibold text-success">@car.DepositAmount.ToString("N0") VNĐ</td>
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- NHÓM 2: ĐỘNG CƠ, HIỆU NĂNG & VẬN HÀNH -->
+    <div class="compare-section-card">
+        <div class="compare-section-header" data-bs-toggle="collapse" data-bs-target="#secEngine">
+            <h6 class="fw-bold mb-0"><i class="bi bi-speedometer2 text-danger me-2"></i>2. ĐỘNG CƠ, HIỆU NĂNG & TRUYỀN ĐỘNG</h6>
+            <i class="bi bi-chevron-down"></i>
+        </div>
+        <div id="secEngine" class="collapse show">
+            <div class="table-responsive">
+                <table class="table table-bordered compare-table">
+                    <tbody>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Loại nhiên liệu</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col"><span class="badge bg-primary px-3 py-1">@car.FuelType</span></td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Khối động cơ & Công nghệ</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col fw-semibold">@car.Engine</td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Công suất cực đại</th>
+                            @foreach (var car in Model)
+                            {
+                                int hpVal = ExtractHp(car.HorsePower);
+                                int pct = maxHp > 0 ? Math.Clamp((int)Math.Round(hpVal * 100.0 / maxHp), 25, 100) : 50;
+                                <td class="spec-val-col">
+                                    <div class="d-flex align-items-center flex-wrap mb-1">
+                                        <strong class="text-danger">@car.HorsePower</strong>
+                                        @if (hpVal == maxHp && maxHp > 0 && Model.Count > 1)
+                                        {
+                                            <span class="winner-pill"><i class="bi bi-trophy-fill"></i> Mạnh nhất</span>
+                                        }
+                                    </div>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar bg-danger" role="progressbar" style="width: @(pct)%;"></div>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Mô-men xoắn cực đại</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col fw-semibold">@car.Torque</td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Hộp số</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col">@car.Transmission</td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Hệ dẫn động</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col fw-semibold text-dark">@car.DriveType</td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Tiêu thụ nhiên liệu / Tầm hoạt động</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col">@car.FuelConsumption</td>
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- NHÓM 3: KÍCH THƯỚC, KHUNG GẦM & KHÔNG GIAN -->
+    <div class="compare-section-card">
+        <div class="compare-section-header" data-bs-toggle="collapse" data-bs-target="#secDimensions">
+            <h6 class="fw-bold mb-0"><i class="bi bi-arrows-angle-expand text-info me-2"></i>3. KÍCH THƯỚC, KHUNG GẦM & KHÔNG GIAN NỘI THẤT</h6>
+            <i class="bi bi-chevron-down"></i>
+        </div>
+        <div id="secDimensions" class="collapse show">
+            <div class="table-responsive">
+                <table class="table table-bordered compare-table">
+                    <tbody>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Kích thước tổng thể (D x R x C)</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col fw-semibold">@car.Dimensions</td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Chiều dài cơ sở</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col">@car.Wheelbase</td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Khoảng sáng gầm xe</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col">@car.GroundClearance</td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Số chỗ ngồi</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col">
+                                    <strong>@car.Seats chỗ ngồi</strong>
+                                    @if (car.Seats == maxSeats && Model.Select(m => m.Seats).Distinct().Count() > 1)
+                                    {
+                                        <span class="winner-pill"><i class="bi bi-people-fill"></i> Rộng rãi</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Tùy chọn màu ngoại thất</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col">
+                                    @foreach (var color in car.ExteriorColors.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                                    {
+                                        <span class="badge bg-light text-dark border me-1 mb-1">@color.Trim()</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Màu nội thất</th>
+                            @foreach (var car in Model)
+                            {
+                                <td class="spec-val-col small">@car.InteriorColors</td>
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- NHÓM 4: CÔNG NGHỆ AN TOÀN & HỖ TRỢ LÁI ADAS -->
+    <div class="compare-section-card">
+        <div class="compare-section-header" data-bs-toggle="collapse" data-bs-target="#secSafety">
+            <h6 class="fw-bold mb-0"><i class="bi bi-shield-fill-check text-success me-2"></i>4. CÔNG NGHỆ AN TOÀN & HỖ TRỢ LÁI THÔNG MINH (ADAS)</h6>
+            <i class="bi bi-chevron-down"></i>
+        </div>
+        <div id="secSafety" class="collapse show">
+            <div class="table-responsive">
+                <table class="table table-bordered compare-table">
+                    <tbody>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Danh sách trang bị an toàn tiêu chuẩn</th>
+                            @foreach (var car in Model)
+                            {
+                                var safetyItems = car.SafetyFeatures
+                                    .Split(new[] { ',', '.' }, StringSplitOptions.RemoveEmptyEntries)
+                                    .Select(s => s.Trim())
+                                    .Where(s => s.Length > 2)
+                                    .ToList();
+                                <td class="spec-val-col">
+                                    <ul class="feature-check-list">
+                                        @foreach (var sf in safetyItems)
+                                        {
+                                            <li>
+                                                <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                                                <span>@sf</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </td>
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- NHÓM 5: TIỆN NGHI KHOANG LÁI & GIẢI TRÍ -->
+    <div class="compare-section-card">
+        <div class="compare-section-header" data-bs-toggle="collapse" data-bs-target="#secComfort">
+            <h6 class="fw-bold mb-0"><i class="bi bi-stars text-warning me-2"></i>5. TIỆN NGHI KHOANG LÁI & HỆ THỐNG GIẢI TRÍ</h6>
+            <i class="bi bi-chevron-down"></i>
+        </div>
+        <div id="secComfort" class="collapse show">
+            <div class="table-responsive">
+                <table class="table table-bordered compare-table">
+                    <tbody>
+                        <tr class="compare-spec-row">
+                            <th class="spec-label-col">Trang bị tiện nghi nổi bật</th>
+                            @foreach (var car in Model)
+                            {
+                                var comfortItems = car.ComfortFeatures
+                                    .Split(new[] { ',', '.' }, StringSplitOptions.RemoveEmptyEntries)
+                                    .Select(s => s.Trim())
+                                    .Where(s => s.Length > 2)
+                                    .ToList();
+                                <td class="spec-val-col">
+                                    <ul class="feature-check-list">
+                                        @foreach (var cf in comfortItems)
+                                        {
+                                            <li>
+                                                <i class="bi bi-stars text-primary mt-1"></i>
+                                                <span>@cf</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </td>
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleDiffOnly(onlyDiff) {
+            document.querySelectorAll('tr.compare-spec-row').forEach(function (row) {
+                const cells = Array.from(row.querySelectorAll('td.spec-val-col')).map(td => td.innerText.trim());
+                const allSame = cells.length > 1 && cells.every(val => val === cells[0]);
+                if (onlyDiff && allSame) {
+                    row.style.display = 'none';
+                } else {
+                    row.style.display = '';
+                }
+            });
+            if (typeof AutoProSwal !== 'undefined') {
+                AutoProSwal.toast('info', onlyDiff ? 'Đang lọc các thông số khác biệt' : 'Hiển thị toàn bộ thông số');
+            }
+        }
+
+        function toggleWinnerBadges(show) {
+            document.querySelectorAll('.winner-pill').forEach(function (badge) {
+                badge.style.display = show ? 'inline-flex' : 'none';
+            });
+        }
+
+        function copyCompareUrl() {
+            navigator.clipboard.writeText(window.location.href);
+            if (typeof AutoProSwal !== 'undefined') {
+                AutoProSwal.toast('success', 'Đã sao chép liên kết bàn cân so sánh!');
+            }
+        }
+    </script>
+}

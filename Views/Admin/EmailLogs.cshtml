@@ -1,0 +1,106 @@
+@model List<WebsiteBanXe.Models.EmailLog>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Nhật Ký Hệ Thống Gửi Email Tự Động (SMTP)";
+}
+
+<div class="admin-surface-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+        <div>
+            <span class="badge bg-success bg-opacity-10 text-success fw-bold mb-1">
+                <i class="bi bi-check2-circle me-1"></i>TỰ ĐỘNG HÓA THÔNG BÁO GIAO DỊCH (TRANSACTIONAL EMAILS)
+            </span>
+            <h5 class="fw-extrabold mb-0">Danh Sách Email Tự Động Đã Gửi (@Model.Count email)</h5>
+            <span class="small text-muted">Lưu trữ đầy đủ nội dung HTML của biên nhận đặt cọc Stripe, xác nhận đơn xe, lịch lái thử, bảo dưỡng 3S và tư vấn.</span>
+        </div>
+
+        <div class="input-group input-group-sm" style="width:260px;">
+            <span class="input-group-text bg-light"><i class="bi bi-search text-secondary"></i></span>
+            <input type="text" id="emailSearchInput" class="form-control" placeholder="Tìm email, mã đơn, tiêu đề..." onkeyup="filterEmailTable()" />
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0 small" id="emailLogsTable">
+            <thead>
+                <tr>
+                    <th>Thời gian gửi</th>
+                    <th>Khách hàng nhận</th>
+                    <th>Phân loại & Mã chứng từ</th>
+                    <th>Tiêu đề bức thư (Subject)</th>
+                    <th>Trạng thái SMTP</th>
+                    <th class="text-end">Xem nội dung</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-muted text-nowrap">
+                            <i class="bi bi-clock me-1"></i>@item.SentAt.ToString("dd/MM/yyyy HH:mm:ss")
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">@item.ToName</div>
+                            <div class="text-primary fw-semibold">@item.ToEmail</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-dark rounded-pill">@item.EmailType</span>
+                            @if (!string.IsNullOrEmpty(item.ReferenceCode))
+                            {
+                                <div class="text-danger fw-extrabold mt-1">@item.ReferenceCode</div>
+                            }
+                        </td>
+                        <td class="fw-bold text-dark">@item.Subject</td>
+                        <td>
+                            <span class="admin-status-pill bg-success bg-opacity-10 text-success mb-1">
+                                <i class="bi bi-check-circle-fill"></i> Thành công
+                            </span>
+                            <div class="text-muted" style="font-size:0.73rem;">@item.StatusMessage</div>
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#emailModal@(item.Id)">
+                                <i class="bi bi-envelope-open me-1"></i>Xem Email
+                            </button>
+
+                            <div class="modal fade text-start" id="emailModal@(item.Id)" tabindex="-1">
+                                <div class="modal-dialog modal-lg modal-dialog-centered">
+                                    <div class="modal-content rounded-4 border-0 shadow">
+                                        <div class="modal-header bg-dark text-white rounded-top-4">
+                                            <div>
+                                                <span class="badge bg-danger mb-1">@item.EmailType • @item.ReferenceCode</span>
+                                                <h6 class="modal-title fw-bold mb-0">@item.Subject</h6>
+                                            </div>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body bg-light p-4">
+                                            <div class="bg-white rounded-3 p-3 border mb-3 small">
+                                                <div><strong>Người nhận:</strong> @item.ToName &lt;@item.ToEmail&gt;</div>
+                                                <div><strong>Thời gian gửi:</strong> @item.SentAt.ToString("dd/MM/yyyy HH:mm:ss")</div>
+                                            </div>
+                                            <div class="bg-white rounded-3 p-3 border">
+                                                @Html.Raw(item.BodyHtml)
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_AdminPagination", ViewBag.Pagination as WebsiteBanXe.Models.AdminPaginationViewModel)
+</div>
+
+@section Scripts {
+    <script>
+        function filterEmailTable() {
+            const q = (document.getElementById('emailSearchInput')?.value || '').toLowerCase();
+            document.querySelectorAll('#emailLogsTable tbody tr').forEach(r => {
+                r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none';
+            });
+        }
+    </script>
+}

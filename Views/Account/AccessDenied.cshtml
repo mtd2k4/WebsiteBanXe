@@ -1,0 +1,41 @@
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Từ Chối Truy Cập - Chỉ Dành Cho Admin";
+}
+
+<div class="text-center py-4">
+    <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width:80px;height:80px;">
+        <i class="bi bi-shield-slash-fill display-5"></i>
+    </div>
+    <span class="badge bg-danger px-3 py-1 rounded-pill mb-2">ERROR 403 - ACCESS DENIED</span>
+    <h3 class="fw-bold text-dark mb-2">Khách Hàng Không Thể Truy Cập Trang Admin</h3>
+    <p class="text-secondary small mb-4">
+        Khu vực Quản trị hệ thống (<code>/admin</code>) được bảo mật nghiêm ngặt và <strong>chỉ dành riêng cho tài khoản Quản trị viên (Role: Admin)</strong>. Tài khoản Khách hàng không có quyền truy cập vào khu vực này.
+    </p>
+    <div class="d-grid gap-2">
+        <a asp-controller="Home" asp-action="Index" class="btn-auth-submit text-decoration-none">
+            <i class="bi bi-house-door-fill me-2"></i>Quay Về Trang Chủ Khách Hàng
+        </a>
+        <a asp-controller="Account" asp-action="Login" asp-route-switchAccount="true" asp-route-returnUrl="/Admin"
+           class="btn btn-outline-dark rounded-3 py-2 fw-semibold">
+            <i class="bi bi-key-fill me-2 text-danger"></i>Đăng xuất & Đăng nhập bằng Tài khoản Admin
+        </a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Truy Cập Bị Từ Chối!',
+                    html: 'Tài khoản <strong>Khách hàng</strong> không được phép truy cập vào khu vực <code>/admin</code>.<br/>Chỉ có <strong>Quản trị viên (Admin)</strong> mới có quyền vào trang này.',
+                    confirmButtonText: 'Đã hiểu',
+                    confirmButtonColor: '#dc2626',
+                    customClass: { popup: 'rounded-4 shadow-lg border-0' }
+                });
+            }
+        });
+    </script>
+}

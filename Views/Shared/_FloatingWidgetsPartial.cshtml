@@ -1,0 +1,628 @@
+@using System.Security.Claims
+@{
+    string currentUserName = User.Identity?.IsAuthenticated == true ? (User.FindFirstValue(ClaimTypes.Name) ?? "") : "";
+    string currentUserPhone = User.Identity?.IsAuthenticated == true ? (User.FindFirstValue(ClaimTypes.MobilePhone) ?? "") : "";
+    string currentUserEmail = User.Identity?.IsAuthenticated == true ? (User.FindFirstValue(ClaimTypes.Email) ?? "") : "";
+}
+
+<style>
+    /* Khối Floating Widgets góc dưới bên phải */
+    .autopro-floating-dock {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 1055;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 12px;
+        pointer-events: none;
+    }
+
+    .autopro-floating-dock > * {
+        pointer-events: auto;
+    }
+
+    /* 1. NÚT QUAY VỀ ĐẦU TRANG (BACK TO TOP CÓ VÒNG TIẾN ĐỘ CUỘN) */
+    .btn-back-to-top {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: #0f172a;
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(16px) scale(0.9);
+        transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        padding: 0;
+    }
+
+    .btn-back-to-top.show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+    }
+
+    .btn-back-to-top:hover {
+        background: #dc2626;
+        color: #ffffff;
+        transform: translateY(-3px);
+        box-shadow: 0 14px 28px rgba(220, 38, 38, 0.38);
+    }
+
+    .btn-back-to-top svg.progress-ring {
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        width: 52px;
+        height: 52px;
+        transform: rotate(-90deg);
+        pointer-events: none;
+    }
+
+    .btn-back-to-top svg.progress-ring circle {
+        fill: transparent;
+        stroke: #dc2626;
+        stroke-width: 2.5;
+        stroke-dasharray: 144;
+        stroke-dashoffset: 144;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.1s linear;
+    }
+
+    /* 2. NÚT MỞ CỬA SỐ CHAT VỚI NHÂN VIÊN TƯ VẤN */
+    .btn-chat-launcher {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 999px;
+        padding: 10px 18px 10px 12px;
+        box-shadow: 0 14px 32px rgba(220, 38, 38, 0.42);
+        cursor: pointer;
+        transition: all 0.25s ease;
+        position: relative;
+    }
+
+    .btn-chat-launcher:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 18px 38px rgba(220, 38, 38, 0.52);
+    }
+
+    .chat-launcher-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #dc2626;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .chat-online-dot {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 11px;
+        height: 11px;
+        background: #22c55e;
+        border: 2px solid #ffffff;
+        border-radius: 50%;
+    }
+
+    .chat-unread-badge {
+        position: absolute;
+        top: -5px;
+        right: -4px;
+        background: #facc15;
+        color: #0f172a;
+        font-size: 0.72rem;
+        font-weight: 800;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #ffffff;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    /* 3. CỬA SỔ LIVE CHAT CHUYÊN VIÊN SHOWROOM 3S */
+    .autopro-chat-window {
+        width: 385px;
+        max-width: calc(100vw - 28px);
+        height: 555px;
+        max-height: calc(100vh - 110px);
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+        border: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(20px) scale(0.95);
+        transform-origin: bottom right;
+        transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        position: fixed;
+        right: 22px;
+        bottom: 88px;
+        z-index: 1060;
+    }
+
+    .autopro-chat-window.open {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+    }
+
+    .chat-win-header {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #ffffff;
+        padding: 14px 16px;
+        border-bottom: 2px solid #dc2626;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .chat-staff-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #dc2626, #b91c1c);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1rem;
+        position: relative;
+        flex-shrink: 0;
+        border: 1.5px solid rgba(255,255,255,0.25);
+    }
+
+    .chat-win-body {
+        flex: 1;
+        background: #f8fafc;
+        padding: 14px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .chat-msg-row {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+    }
+
+    .chat-msg-row.user {
+        flex-direction: row-reverse;
+    }
+
+    .chat-msg-bubble {
+        max-width: 82%;
+        padding: 10px 13px;
+        border-radius: 16px;
+        font-size: 0.86rem;
+        line-height: 1.48;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .chat-msg-row.staff .chat-msg-bubble {
+        background: #ffffff;
+        color: #1e293b;
+        border: 1px solid #e2e8f0;
+        border-bottom-left-radius: 4px;
+    }
+
+    .chat-msg-row.user .chat-msg-bubble {
+        background: #dc2626;
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+    }
+
+    .chat-car-mini-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 8px;
+        margin-top: 8px;
+        text-decoration: none;
+        color: #0f172a;
+        transition: all 0.2s ease;
+    }
+
+    .chat-car-mini-card:hover {
+        border-color: #dc2626;
+        background: #fff1f2;
+        color: #0f172a;
+    }
+
+    .chat-car-mini-card img {
+        width: 64px;
+        height: 46px;
+        object-fit: cover;
+        border-radius: 8px;
+        flex-shrink: 0;
+    }
+
+    .chat-quick-chips {
+        padding: 8px 12px;
+        background: #ffffff;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
+    }
+
+    .chat-quick-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .chat-chip-btn {
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 0.76rem;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 4px 11px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+
+    .chat-chip-btn:hover {
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+    }
+
+    .chat-win-footer {
+        padding: 10px 12px;
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .chat-lead-drawer {
+        background: #fffbeb;
+        border-top: 2px solid #f59e0b;
+        padding: 12px 14px;
+        display: none;
+    }
+
+    .chat-lead-drawer.active {
+        display: block;
+    }
+
+    @@media (max-width: 576px) {
+        .btn-chat-launcher .chat-launcher-text {
+            display: none;
+        }
+        .btn-chat-launcher {
+            padding: 8px;
+        }
+        .autopro-chat-window {
+            right: 12px;
+            bottom: 82px;
+            width: calc(100vw - 24px);
+        }
+    }
+
+    @@media print {
+        .autopro-floating-dock,
+        .autopro-chat-window {
+            display: none !important;
+        }
+    }
+</style>
+
+<!-- CỬA SỔ CHAT TRỰC TUYẾN VỚI NHÂN VIÊN SHOWROOM 3S -->
+<div class="autopro-chat-window" id="autoProChatWindow" aria-hidden="true">
+    <!-- Header Nhân viên tư vấn -->
+    <div class="chat-win-header">
+        <div class="d-flex align-items-center gap-2">
+            <div class="chat-staff-avatar">
+                MQ
+                <span class="chat-online-dot"></span>
+            </div>
+            <div>
+                <div class="fw-bold" style="font-size: 0.92rem; line-height: 1.2;">Nguyễn Minh Quân</div>
+                <div class="d-flex align-items-center gap-1" style="font-size: 0.73rem; color: #86efac;">
+                    <i class="bi bi-circle-fill" style="font-size: 0.45rem;"></i>
+                    <span>Chuyên viên Tư vấn 3S • Trực tuyến</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-1">
+            <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2 py-1" style="font-size: 0.72rem;"
+                    onclick="toggleChatLeadDrawer()" title="Để lại SĐT để nhân viên gọi lại ngay">
+                <i class="bi bi-telephone-inbound-fill me-1"></i>Gọi lại
+            </button>
+            <button type="button" class="btn btn-sm text-white-50 p-1" onclick="toggleAutoProChat()" title="Thu gọn cửa sổ chat">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Nội dung hội thoại -->
+    <div class="chat-win-body" id="chatMessagesBox">
+        <div class="text-center">
+            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1" style="font-size: 0.7rem;">
+                AutoPro Showroom 3S • Hỗ trợ trực tuyến 24/7
+            </span>
+        </div>
+
+        <div class="chat-msg-row staff">
+            <div class="chat-msg-bubble">
+                Xin chào anh/chị! Em là <strong>Minh Quân</strong> — Chuyên viên tư vấn tại <strong>AutoPro Showroom 3S</strong> 🚗.<br />
+                Anh/chị đang quan tâm dòng xe nào, cần báo giá lăn bánh, tính trả góp hay đặt lịch lái thử tận nhà để em hỗ trợ ngay ạ?
+            </div>
+        </div>
+    </div>
+
+    <!-- Form để lại SĐT kết nối Nhân viên kinh doanh (Lưu trực tiếp vào Admin Contacts) -->
+    <div class="chat-lead-drawer" id="chatLeadDrawer">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong class="small text-dark"><i class="bi bi-headset text-danger me-1"></i>Yêu cầu Chuyên viên gọi lại trong 2 phút</strong>
+            <button type="button" class="btn-close" style="font-size: 0.65rem;" onclick="toggleChatLeadDrawer()"></button>
+        </div>
+        <div class="row g-2">
+            <div class="col-6">
+                <input type="text" id="chatLeadName" class="form-control form-control-sm" placeholder="Họ tên của bạn *" value="@currentUserName" />
+            </div>
+            <div class="col-6">
+                <input type="tel" id="chatLeadPhone" class="form-control form-control-sm" placeholder="Số điện thoại *" value="@currentUserPhone" />
+            </div>
+            <div class="col-12">
+                <input type="hidden" id="chatLeadEmail" value="@currentUserEmail" />
+                <div class="input-group input-group-sm">
+                    <input type="text" id="chatLeadNote" class="form-control" placeholder="Mẫu xe quan tâm / Khung giờ nghe máy..." />
+                    <button type="button" class="btn btn-danger fw-bold" onclick="submitChatLead()">
+                        <i class="bi bi-send-check-fill me-1"></i>Gửi Ngay
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gợi ý hỏi nhanh -->
+    <div class="chat-quick-chips">
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('Tư vấn xe tầm giá dưới 1.5 tỷ')">💰 Xe dưới 1.5 tỷ</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('Tư vấn các mẫu xe ô tô điện VinFast')">⚡ Xe Ô tô Điện</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('Gợi ý xe 7 chỗ SUV gia đình')">🚙 SUV / 7 chỗ</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('Thủ tục vay trả góp ngân hàng như thế nào?')">🏦 Thủ tục trả góp</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('Tôi muốn đặt lịch lái thử tận nhà')">🛞 Đăng ký lái thử</button>
+        <button type="button" class="chat-chip-btn" onclick="sendQuickChat('Hướng dẫn đặt cọc qua cổng Stripe & nhận hợp đồng PDF')">💳 Đặt cọc Stripe</button>
+    </div>
+
+    <!-- Ô nhập tin nhắn -->
+    <form class="chat-win-footer" onsubmit="handleChatSubmit(event)">
+        <input type="text" id="chatUserInput" class="form-control form-control-sm rounded-pill px-3"
+               placeholder="Nhập câu hỏi hoặc tên xe (VD: VF 8, GLC 300, trả góp)..." autocomplete="off" />
+        <button type="submit" class="btn btn-danger btn-sm rounded-circle d-flex align-items-center justify-content-center"
+                style="width: 36px; height: 36px; flex-shrink: 0;" title="Gửi tin nhắn">
+            <i class="bi bi-send-fill"></i>
+        </button>
+    </form>
+</div>
+
+<!-- DOCK NÚT NỔI GÓC DƯỚI BÊN PHẢI: BACK TO TOP + NÚT MỞ CHAT -->
+<div class="autopro-floating-dock">
+    <!-- Nút Quay về đầu trang -->
+    <button type="button" class="btn-back-to-top" id="btnBackToTop" onclick="scrollToPageTop()" title="Quay về đầu trang">
+        <svg class="progress-ring" viewBox="0 0 52 52">
+            <circle id="scrollProgressCircle" cx="26" cy="26" r="23"></circle>
+        </svg>
+        <i class="bi bi-arrow-up-short fs-4"></i>
+    </button>
+
+    <!-- Nút bật/tắt cửa sổ Chat với nhân viên -->
+    <button type="button" class="btn-chat-launcher" id="btnChatLauncher" onclick="toggleAutoProChat()">
+        <span class="chat-unread-badge" id="chatUnreadBadge">1</span>
+        <div class="chat-launcher-avatar">
+            <i class="bi bi-headset"></i>
+            <span class="chat-online-dot"></span>
+        </div>
+        <div class="text-start chat-launcher-text">
+            <div class="fw-bold" style="font-size: 0.86rem; line-height: 1.15;">Chat Với Nhân Viên</div>
+            <div style="font-size: 0.7rem; opacity: 0.88;">Tư vấn xe &amp; Báo giá 24/7</div>
+        </div>
+    </button>
+</div>
+
+<script>
+    (function () {
+        const backToTopBtn = document.getElementById('btnBackToTop');
+        const progressCircle = document.getElementById('scrollProgressCircle');
+        const circumference = 144;
+
+        window.addEventListener('scroll', function () {
+            const scrollTop = window.scrollY || document.documentElement.scrollTop;
+            const docHeight = Math.max(1, document.documentElement.scrollHeight - document.documentElement.clientHeight);
+            const scrollFraction = Math.min(1, Math.max(0, scrollTop / docHeight));
+
+            if (backToTopBtn) {
+                if (scrollTop > 260) {
+                    backToTopBtn.classList.add('show');
+                } else {
+                    backToTopBtn.classList.remove('show');
+                }
+            }
+
+            if (progressCircle) {
+                progressCircle.style.strokeDashoffset = (circumference - scrollFraction * circumference).toFixed(1);
+            }
+        }, { passive: true });
+    })();
+
+    function scrollToPageTop() {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleAutoProChat() {
+        const win = document.getElementById('autoProChatWindow');
+        const badge = document.getElementById('chatUnreadBadge');
+        if (!win) return;
+
+        const isOpen = win.classList.toggle('open');
+        win.setAttribute('aria-hidden', (!isOpen).toString());
+        if (isOpen && badge) {
+            badge.style.display = 'none';
+            setTimeout(() => {
+                const inp = document.getElementById('chatUserInput');
+                if (inp) inp.focus();
+            }, 180);
+        }
+    }
+
+    function toggleChatLeadDrawer() {
+        const drawer = document.getElementById('chatLeadDrawer');
+        if (drawer) {
+            drawer.classList.toggle('active');
+        }
+    }
+
+    function appendChatMessage(sender, htmlContent, cars) {
+        const box = document.getElementById('chatMessagesBox');
+        if (!box) return;
+
+        const row = document.createElement('div');
+        row.className = 'chat-msg-row ' + (sender === 'user' ? 'user' : 'staff');
+
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-msg-bubble';
+        bubble.innerHTML = htmlContent;
+
+        if (Array.isArray(cars) && cars.length > 0) {
+            cars.forEach(c => {
+                const card = document.createElement('a');
+                card.className = 'chat-car-mini-card';
+                card.href = '/Cars/Details/' + c.id;
+                card.innerHTML = `
+                    <img src="${c.thumbnail || '/images/cars/default-car.jpg'}" alt="${c.name}" />
+                    <div class="overflow-hidden">
+                        <div class="fw-bold text-truncate" style="font-size:0.8rem;">${c.name}</div>
+                        <div class="text-danger fw-bold" style="font-size:0.78rem;">${c.price}</div>
+                        <div class="text-muted" style="font-size:0.7rem;">${c.fuel} • ${c.seats}</div>
+                    </div>
+                `;
+                bubble.appendChild(card);
+            });
+        }
+
+        row.appendChild(bubble);
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function formatMarkdownBold(text) {
+        if (!text) return '';
+        return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    }
+
+    function sendQuickChat(text) {
+        const inp = document.getElementById('chatUserInput');
+        if (inp) inp.value = text;
+        handleChatSubmit(new Event('submit'));
+    }
+
+    async function handleChatSubmit(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const inp = document.getElementById('chatUserInput');
+        if (!inp) return;
+
+        const message = inp.value.trim();
+        if (!message) return;
+        inp.value = '';
+
+        appendChatMessage('user', message.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+
+        // Hiển thị trạng thái nhân viên đang phản hồi
+        const box = document.getElementById('chatMessagesBox');
+        const typingRow = document.createElement('div');
+        typingRow.className = 'chat-msg-row staff';
+        typingRow.innerHTML = '<div class="chat-msg-bubble text-muted fst-italic"><i class="bi bi-three-dots me-1"></i>Chuyên viên Minh Quân đang kiểm tra thông tin...</div>';
+        box.appendChild(typingRow);
+        box.scrollTop = box.scrollHeight;
+
+        try {
+            const res = await fetch('/Home/LiveChatConsult', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            });
+            const data = await res.json();
+            typingRow.remove();
+            appendChatMessage('staff', formatMarkdownBold(data.reply), data.cars);
+        } catch (err) {
+            typingRow.remove();
+            appendChatMessage('staff', 'Dạ hệ thống đang bận trong giây lát, anh/chị có thể gọi trực tiếp Hotline <strong>1900 6886</strong> hoặc bấm nút <strong>Gọi lại</strong> ở góc trên cửa sổ chat nhé ạ!');
+        }
+    }
+
+    async function submitChatLead() {
+        const nameEl = document.getElementById('chatLeadName');
+        const phoneEl = document.getElementById('chatLeadPhone');
+        const emailEl = document.getElementById('chatLeadEmail');
+        const noteEl = document.getElementById('chatLeadNote');
+
+        const fullName = nameEl ? nameEl.value.trim() : '';
+        const phone = phoneEl ? phoneEl.value.trim() : '';
+        const email = emailEl ? emailEl.value.trim() : '';
+        const note = noteEl ? noteEl.value.trim() : '';
+
+        if (!fullName || !phone) {
+            if (window.Swal) {
+                Swal.fire({ icon: 'warning', title: 'Thiếu thông tin', text: 'Vui lòng nhập Họ tên và Số điện thoại để chuyên viên liên hệ lại ngay ạ!' });
+            }
+            return;
+        }
+
+        try {
+            const res = await fetch('/Home/SendLiveChatLead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName, phone, email, note })
+            });
+            const data = await res.json();
+            if (data.success) {
+                toggleChatLeadDrawer();
+                if (noteEl) noteEl.value = '';
+                appendChatMessage('staff', `<span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Đã chuyển thông tin tới bộ phận Kinh doanh!</span><br/>${data.message}`);
+            } else {
+                appendChatMessage('staff', data.message || 'Vui lòng kiểm tra lại thông tin liên hệ.');
+            }
+        } catch (err) {
+            appendChatMessage('staff', 'Dạ đã ghi nhận yêu cầu của anh/chị! Hotline 1900 6886 sẽ gọi lại ngay ạ.');
+        }
+    }
+</script>
+

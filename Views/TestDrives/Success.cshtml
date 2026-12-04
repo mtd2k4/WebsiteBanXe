@@ -1,0 +1,65 @@
+@model WebsiteBanXe.Models.TestDriveBooking
+@{
+    ViewData["Title"] = "Xác Nhận Đăng Ký Lái Thử Thành Công";
+    var emailLog = ViewBag.EmailLog as WebsiteBanXe.Models.EmailLog;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow rounded-4 p-4 p-lg-5 text-center mb-4">
+                <div class="mb-3">
+                    <span class="bg-success bg-opacity-10 text-success rounded-circle p-3 d-inline-flex">
+                        <i class="bi bi-check-circle-fill display-4"></i>
+                    </span>
+                </div>
+                <h2 class="fw-bold mb-2">Đăng Ký Lái Thử Thành Công!</h2>
+                <p class="text-secondary mb-4">
+                    Mã lịch hẹn của quý khách là <strong class="text-danger fs-5">@Model.BookingCode</strong>. Hệ thống đã tự động gửi Email xác nhận (SMTP) tới hộp thư <strong>@Model.CustomerEmail</strong>.
+                </p>
+
+                <div class="table-responsive text-start mb-4">
+                    <table class="table table-bordered align-middle">
+                        <tbody>
+                            <tr>
+                                <th class="bg-light w-35">Khách hàng</th>
+                                <td><strong>@Model.CustomerName</strong> - SĐT: @Model.CustomerPhone</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Mẫu xe đăng ký lái thử</th>
+                                <td class="fw-bold text-danger">@(Model.Car?.Name)</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Thời gian hẹn</th>
+                                <td><strong>@Model.PreferredDate.ToString("dd/MM/yyyy")</strong> (@Model.PreferredTimeSlot)</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Địa điểm Showroom</th>
+                                <td>@Model.ShowroomLocation</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-center gap-3">
+                    <a asp-controller="Cars" asp-action="Index" class="btn btn-outline-dark">Tiếp tục khám phá xe</a>
+                    <a asp-controller="Orders" asp-action="Track" asp-route-keyword="@Model.BookingCode" class="btn btn-auto-red">Tra cứu trạng thái lịch hẹn</a>
+                </div>
+            </div>
+
+            @if (emailLog != null)
+            {
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-envelope-check-fill text-success me-2"></i>Bản Xem Trước Email Xác Nhận Tự Động Đã Gửi (SMTP)</h6>
+                        <span class="badge bg-success">@emailLog.StatusMessage</span>
+                    </div>
+                    <div class="border rounded-3 p-3 bg-light">
+                        @Html.Raw(emailLog.BodyHtml)
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+

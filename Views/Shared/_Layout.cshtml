@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - AutoPro Luxury & EV Showroom</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+        var rawUserName = User.Identity?.Name ?? "Tài khoản";
+        var shortUserName = rawUserName.Contains("(") ? rawUserName.Substring(0, rawUserName.IndexOf("(")).Trim() : rawUserName;
+    }
+
+    <!-- Topbar -->
+    <div class="topbar-auto py-1 d-none d-lg-block">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> 168 Đại lộ Hùng Vương, Việt Trì, Phú Thọ</span>
+                <span class="text-secondary opacity-50">|</span>
+                <span><i class="bi bi-telephone-fill text-danger me-1"></i> Hotline: <strong class="text-white">1900 6886</strong></span>
+                <span class="d-none d-xl-inline text-secondary opacity-50">|</span>
+                <span class="d-none d-xl-inline"><i class="bi bi-envelope-check-fill text-danger me-1"></i> cskh@autopro-viettri.vn</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a asp-controller="Orders" asp-action="Track" class="topbar-link">
+                    <i class="bi bi-search me-1 text-warning"></i>Tra cứu đơn hàng & lịch hẹn
+                </a>
+                <span class="text-secondary opacity-50">|</span>
+                <a asp-controller="Home" asp-action="Faq" class="topbar-link">
+                    <i class="bi bi-question-circle me-1"></i>FAQ
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navbar -->
+    <header class="header-sticky">
+        <nav class="navbar navbar-expand-lg navbar-dark navbar-auto">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold me-2" asp-controller="Home" asp-action="Index">
+                    <span class="brand-icon-box">
+                        <i class="bi bi-car-front-fill"></i>
+                    </span>
+                    <span class="brand-text">AUTOPRO</span>
+                </a>
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav mx-auto mb-2 mb-lg-0 align-items-lg-center">
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")"
+                               asp-controller="Home" asp-action="Index">
+                                Trang chủ
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Cars" && currentAction != "Compare" ? "active" : "")"
+                               asp-controller="Cars" asp-action="Index">
+                                Danh mục xe
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Cars" && currentAction == "Compare" ? "active" : "")"
+                               asp-controller="Cars" asp-action="Compare">
+                                So sánh
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" && currentAction == "CostEstimator" ? "active" : "")"
+                               asp-controller="Home" asp-action="CostEstimator">
+                                Dự toán chi phí
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "TestDrives" ? "active" : "")"
+                               asp-controller="TestDrives" asp-action="Index">
+                                Lái thử
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" && currentAction == "Services" ? "active" : "")"
+                               asp-controller="Home" asp-action="Services">
+                                Dịch vụ 3S
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" && (currentAction == "News" || currentAction == "NewsDetail") ? "active" : "")"
+                               asp-controller="Home" asp-action="News">
+                                Tin tức
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" && currentAction == "Contact" ? "active" : "")"
+                               asp-controller="Home" asp-action="Contact">
+                                Liên hệ
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="d-flex align-items-center gap-2 ms-lg-2 mt-2 mt-lg-0">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-controller="Admin" asp-action="Index" class="btn btn-warning btn-nav-action fw-bold text-dark">
+                                    <i class="bi bi-shield-lock-fill me-1"></i>Admin
+                                </a>
+                            }
+                            <div class="dropdown">
+                                <button class="btn btn-outline-light btn-nav-action dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-person-circle me-1"></i><span class="nav-username">@shortUserName</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2">
+                                    <li class="px-3 py-2 border-bottom small text-muted">
+                                        Xin chào, <strong class="text-dark">@rawUserName</strong>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item py-2 fw-semibold" asp-controller="Account" asp-action="Profile">
+                                            <i class="bi bi-person-badge-fill me-2 text-danger"></i>Hồ sơ &amp; My Garage
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item py-2" asp-controller="Account" asp-action="Profile" asp-route-tab="settings">
+                                            <i class="bi bi-key-fill me-2 text-primary"></i>Đổi mật khẩu &amp; Tài khoản
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item py-2" asp-controller="Orders" asp-action="Track">
+                                            <i class="bi bi-search me-2 text-success"></i>Tra cứu đơn xe &amp; Hợp đồng
+                                        </a>
+                                    </li>
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <li><a class="dropdown-item py-2 text-danger fw-semibold" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2 me-2"></i>Quản trị hệ thống (/admin)</a></li>
+                                    }
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post">
+                                            <button type="submit" class="dropdown-item py-2 text-muted"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-nav-action">
+                                <i class="bi bi-person me-1"></i>Đăng nhập
+                            </a>
+                            <a asp-controller="TestDrives" asp-action="Index" class="btn btn-auto-red btn-nav-action">
+                                Đăng ký lái thử
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-auto pb-4">
+        <div class="container">
+            <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
+                <div class="col-lg-4">
+                    <h5 class="text-white fw-bold mb-3 d-flex align-items-center gap-2">
+                        <span class="bg-danger text-white rounded-3 px-2 py-1"><i class="bi bi-car-front-fill"></i></span>
+                        AUTOPRO SHOWROOM
+                    </h5>
+                    <p class="small text-secondary mb-3">
+                        Hệ thống thương mại điện tử kinh doanh Ô tô chính hãng, hỗ trợ tìm kiếm, so sánh thông số, dự toán chi phí lăn bánh, đăng ký lái thử và đặt cọc trực tuyến qua cổng thanh toán quốc tế Stripe Checkout.
+                    </p>
+                    <div class="small">
+                        <div class="mb-1"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Số 168 Đại lộ Hùng Vương, TP. Việt Trì, Phú Thọ</div>
+                        <div class="mb-1"><i class="bi bi-telephone-fill text-danger me-2"></i>Hotline Kinh doanh: <strong class="text-white">1900 6886 - 0988 224 802</strong></div>
+                        <div class="mb-1"><i class="bi bi-envelope-fill text-danger me-2"></i>Email: cskh@autopro-viettri.vn</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6 class="text-white fw-bold mb-3 text-uppercase">Dòng xe chính</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a asp-controller="Cars" asp-action="Index" asp-route-fuelType="Điện (EV)">Xe Ô tô Điện (EV)</a></li>
+                        <li><a asp-controller="Cars" asp-action="Index" asp-route-brand="Mercedes-Benz">Mercedes-Benz</a></li>
+                        <li><a asp-controller="Cars" asp-action="Index" asp-route-brand="VinFast">VinFast Thông Minh</a></li>
+                        <li><a asp-controller="Cars" asp-action="Index" asp-route-brand="Toyota">Toyota Hybrid</a></li>
+                        <li><a asp-controller="Cars" asp-action="Index" asp-route-brand="Mazda">Mazda & Ford</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-white fw-bold mb-3 text-uppercase">Dịch vụ khách hàng</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a asp-controller="Home" asp-action="CostEstimator"><i class="bi bi-chevron-right me-1"></i>Dự toán chi phí lăn bánh & Trả góp</a></li>
+                        <li><a asp-controller="TestDrives" asp-action="Index"><i class="bi bi-chevron-right me-1"></i>Đăng ký lái thử tận nhà</a></li>
+                        <li><a asp-controller="Home" asp-action="Services"><i class="bi bi-chevron-right me-1"></i>Đặt hẹn bảo dưỡng Dịch vụ 3S</a></li>
+                        <li><a asp-controller="Orders" asp-action="Track"><i class="bi bi-chevron-right me-1"></i>Tra cứu đơn đặt cọc Stripe</a></li>
+                        <li><a asp-controller="Home" asp-action="Faq"><i class="bi bi-chevron-right me-1"></i>Câu hỏi thường gặp (FAQ)</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3">
+                    <h6 class="text-white fw-bold mb-3 text-uppercase">Phương thức thanh toán</h6>
+                    <p class="small text-secondary mb-3">
+                        Hỗ trợ thanh toán và đặt cọc linh hoạt với nhiều phương thức an toàn, tiện lợi:
+                    </p>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge bg-dark border border-secondary border-opacity-50 px-3 py-2 fw-semibold">
+                            <i class="bi bi-credit-card-2-front text-info me-1"></i>Visa / Mastercard
+                        </span>
+                        <span class="badge bg-dark border border-secondary border-opacity-50 px-3 py-2 fw-semibold">
+                            <i class="bi bi-qr-code-scan text-warning me-1"></i>Chuyển khoản VietQR
+                        </span>
+                        <span class="badge bg-dark border border-secondary border-opacity-50 px-3 py-2 fw-semibold">
+                            <i class="bi bi-shield-check text-success me-1"></i>Cổng quốc tế Stripe
+                        </span>
+                        <span class="badge bg-dark border border-secondary border-opacity-50 px-3 py-2 fw-semibold">
+                            <i class="bi bi-bank2 text-danger me-1"></i>Trả góp Ngân hàng 85%
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 small text-secondary">
+                        <i class="bi bi-lock-fill text-success"></i>
+                        <span>Bảo mật giao dịch chuẩn quốc tế SSL / PCI-DSS</span>
+                    </div>
+                </div>
+            </div>
+            <div class="pt-3 d-flex flex-column flex-md-row justify-content-between align-items-center small text-secondary">
+                <div>© 2026 <strong>AutoPro CarSale Website</strong> - Đồ án tốt nghiệp CNTT (SV: Nguyễn Đức Hùng - GVHD: TS. Nguyễn Quốc Khánh).</div>
+                <div>Trường Đại học Công nghiệp Việt Trì - Khoa Công nghệ thông tin</div>
+            </div>
+        </div>
+    </footer>
+
+    @await Html.PartialAsync("_FloatingWidgetsPartial")
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Thành công!',
+                    html: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString())),
+                    confirmButtonText: 'Hoàn tất',
+                    confirmButtonColor: '#dc2626',
+                    timer: 4500,
+                    timerProgressBar: true,
+                    customClass: { popup: 'rounded-4 shadow-lg border-0' }
+                });
+            });
+        </script>
+    }
+    @if (TempData["WebhookSuccess"] != null)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Thanh Toán Đặt Cọc Stripe Thành Công!',
+                    html: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["WebhookSuccess"]?.ToString())),
+                    confirmButtonText: 'Xem biên nhận đặt cọc',
+                    confirmButtonColor: '#16a34a',
+                    customClass: { popup: 'rounded-4 shadow-lg border-0' }
+                });
+            });
+        </script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

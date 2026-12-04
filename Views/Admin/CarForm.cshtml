@@ -1,0 +1,274 @@
+@model WebsiteBanXe.Models.Car
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = Model.Id == 0 ? "Thêm Dòng Xe Ô Tô Mới" : $"Chỉnh Sửa Xe: {Model.Name}";
+    var categories = ViewBag.Categories as List<WebsiteBanXe.Models.Category> ?? new();
+}
+
+<form asp-action="SaveCar" method="post" enctype="multipart/form-data" class="swal-loading-form"
+      data-loading-title="Đang lưu thông tin xe & bộ sưu tập ảnh..."
+      data-loading-text="Hệ thống đang xử lý hình ảnh Thumbnail, Banner, Gallery và cập nhật cơ sở dữ liệu...">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <!-- THANH CÔNG CỤ ĐẦU TRANG -->
+    <div class="admin-surface-card p-3 px-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <a asp-action="Cars" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại kho xe
+            </a>
+            <div>
+                <span class="badge bg-danger rounded-pill mb-1">@(Model.Id == 0 ? "THÊM MỚI" : $"MÃ XE #{Model.Id}")</span>
+                <h5 class="fw-extrabold mb-0">@(Model.Id == 0 ? "Khởi Tạo Hồ Sơ Dòng Xe Mới" : Model.Name)</h5>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model.Id > 0)
+            {
+                <a asp-controller="Cars" asp-action="Details" asp-route-id="@Model.Id" target="_blank" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-eye me-1"></i>Xem ngoài Showroom
+                </a>
+            }
+            <button type="submit" class="btn btn-auto-red rounded-pill px-4 fw-bold shadow-sm">
+                <i class="bi bi-cloud-arrow-up-fill me-1"></i>Lưu Hồ Sơ Xe & Hình Ảnh
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI: THÔNG TIN CƠ BẢN & THÔNG SỐ KỸ THUẬT -->
+        <div class="col-lg-8">
+            <!-- 1. Thông tin định danh & Giá bán -->
+            <div class="admin-surface-card p-4 mb-4">
+                <h6 class="fw-extrabold text-uppercase text-danger border-bottom pb-2 mb-3">
+                    <i class="bi bi-info-circle-fill me-2"></i>1. Thông Tin Thương Mại & Giá Niêm Yết
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Tên thương mại đầy đủ <span class="text-danger">*</span></label>
+                        <input asp-for="Name" class="form-control fw-bold" placeholder="VD: VinFast VF 8 Plus AWD 2026" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Hãng xe <span class="text-danger">*</span></label>
+                        <input asp-for="Brand" list="brandSuggestions" class="form-control" placeholder="VinFast, Mercedes-Benz..." required />
+                        <datalist id="brandSuggestions">
+                            <option value="VinFast"></option>
+                            <option value="Mercedes-Benz"></option>
+                            <option value="BMW"></option>
+                            <option value="Porsche"></option>
+                            <option value="Mazda"></option>
+                            <option value="Toyota"></option>
+                            <option value="Hyundai"></option>
+                            <option value="Ford"></option>
+                            <option value="Kia"></option>
+                            <option value="Honda"></option>
+                            <option value="Lexus"></option>
+                            <option value="Audi"></option>
+                        </datalist>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Danh mục phân khúc <span class="text-danger">*</span></label>
+                        <select asp-for="CategoryId" class="form-select">
+                            @foreach (var cat in categories)
+                            {
+                                <option value="@cat.Id">@cat.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Giá niêm yết (VNĐ) <span class="text-danger">*</span></label>
+                        <input asp-for="Price" type="number" class="form-control fw-bold" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Giá ưu đãi thực tế (VNĐ)</label>
+                        <input asp-for="DiscountPrice" type="number" class="form-control fw-bold text-danger" placeholder="Để trống nếu không giảm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Mức đặt cọc Stripe (VNĐ)</label>
+                        <input asp-for="DepositAmount" type="number" class="form-control fw-bold text-success" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Năm sản xuất</label>
+                        <input asp-for="Year" type="number" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Số chỗ ngồi</label>
+                        <input asp-for="Seats" type="number" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Số lượng xe sẵn kho</label>
+                        <input asp-for="StockQuantity" type="number" class="form-control fw-bold" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Thông số kỹ thuật vận hành -->
+            <div class="admin-surface-card p-4 mb-4">
+                <h6 class="fw-extrabold text-uppercase text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-gear-wide-connected me-2"></i>2. Thông Số Kỹ Thuật & Trang Bị
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Nhiên liệu</label>
+                        <select asp-for="FuelType" class="form-select">
+                            <option value="Xăng">Xăng</option>
+                            <option value="Dầu Diesel">Dầu Diesel</option>
+                            <option value="Điện (EV)">Điện (EV)</option>
+                            <option value="Hybrid">Hybrid</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Hộp số</label>
+                        <input asp-for="Transmission" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Hệ dẫn động</label>
+                        <input asp-for="DriveType" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Động cơ / Pin</label>
+                        <input asp-for="Engine" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Công suất cực đại</label>
+                        <input asp-for="HorsePower" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Mô-men xoắn</label>
+                        <input asp-for="Torque" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Tiêu thụ NL / Tầm hoạt động</label>
+                        <input asp-for="FuelConsumption" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Kích thước (DxRxC)</label>
+                        <input asp-for="Dimensions" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Tùy chọn màu ngoại thất (Cách nhau dấu phẩy)</label>
+                        <input asp-for="ExteriorColors" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Tùy chọn màu nội thất (Cách nhau dấu phẩy)</label>
+                        <input asp-for="InteriorColors" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Công nghệ An toàn (ADAS, Túi khí...)</label>
+                        <textarea asp-for="SafetyFeatures" rows="2" class="form-control"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Trang bị Tiện nghi & Giải trí</label>
+                        <textarea asp-for="ComfortFeatures" rows="2" class="form-control"></textarea>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Mô tả tóm tắt (Hiển thị ở danh mục & đầu trang chi tiết)</label>
+                        <input asp-for="ShortDescription" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Bài viết giới thiệu chi tiết</label>
+                        <textarea asp-for="Description" rows="4" class="form-control"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: HÌNH ẢNH THUMBNAIL, BANNER, GALLERY & TRẠNG THÁI -->
+        <div class="col-lg-4">
+            <!-- Trạng thái hiển thị -->
+            <div class="admin-surface-card p-4 mb-4">
+                <h6 class="fw-extrabold text-uppercase text-dark border-bottom pb-2 mb-3">
+                    <i class="bi bi-sliders me-2 text-danger"></i>Thiết Lập Hiển Thị
+                </h6>
+                <div class="d-flex flex-column gap-3">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label fw-bold">Đang mở bán công khai trên Website</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="IsFeatured" class="form-check-input" />
+                        <label asp-for="IsFeatured" class="form-check-label fw-semibold">Hiển thị tại mục Xe Nổi Bật trang chủ</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="IsBestSeller" class="form-check-input" />
+                        <label asp-for="IsBestSeller" class="form-check-label fw-semibold">Gắn nhãn Best Seller (Bán chạy)</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="IsNewArrival" class="form-check-input" />
+                        <label asp-for="IsNewArrival" class="form-check-label fw-semibold">Gắn nhãn Mẫu xe Mới Ra Mắt</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quản lý Hình ảnh Thumbnail, Banner & Gallery -->
+            <div class="admin-surface-card p-4 mb-4">
+                <h6 class="fw-extrabold text-uppercase text-danger border-bottom pb-2 mb-3">
+                    <i class="bi bi-images me-2"></i>Ảnh Đại Diện & Bộ Sưu Tập
+                </h6>
+
+                @if (!string.IsNullOrEmpty(Model.ThumbnailUrl))
+                {
+                    <div class="mb-3">
+                        <img src="@Model.ThumbnailUrl" alt="Preview" class="w-100 rounded-3 border" style="height:160px;object-fit:cover;" />
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">1. Ảnh Thumbnail (URL hoặc Upload file)</label>
+                    <input asp-for="ThumbnailUrl" class="form-control form-control-sm mb-2" placeholder="https://..." />
+                    <input type="file" name="thumbnailFile" class="form-control form-control-sm" accept="image/*" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">2. Ảnh Banner Lớn (URL hoặc Upload file)</label>
+                    <input asp-for="BannerUrl" class="form-control form-control-sm mb-2" placeholder="https://..." />
+                    <input type="file" name="bannerFile" class="form-control form-control-sm" accept="image/*" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">3. Upload thêm nhiều ảnh vào Gallery</label>
+                    <input type="file" name="galleryFiles" class="form-control form-control-sm" accept="image/*" multiple />
+                </div>
+
+                <div>
+                    <label class="form-label small fw-bold">4. Hoặc dán danh sách URL ảnh Gallery (Mỗi dòng 1 link)</label>
+                    <textarea name="newGalleryUrls" rows="3" class="form-control form-control-sm" placeholder="https://images.unsplash.com/..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Id > 0 && Model.GalleryImages.Any())
+{
+    <div class="admin-surface-card p-4 mt-4">
+        <h6 class="fw-extrabold mb-3"><i class="bi bi-collection-fill text-danger me-2"></i>Bộ Sưu Tập Ảnh Gallery Hiện Tại (@Model.GalleryImages.Count ảnh)</h6>
+        <div class="row g-3">
+            @foreach (var img in Model.GalleryImages)
+            {
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="border rounded-4 p-2 text-center bg-light h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <img src="@img.ImageUrl" class="w-100 rounded-3 mb-2 border" style="height:125px;object-fit:cover;" alt="@img.Caption" />
+                            <div class="small fw-semibold text-truncate px-1 mb-2">@img.Caption</div>
+                        </div>
+                        <form asp-action="DeleteCarImage" method="post" onsubmit="return AutoProSwal.confirmDelete(event, this, 'hình ảnh này khỏi bộ sưu tập Gallery');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="imageId" value="@img.Id" />
+                            <input type="hidden" name="carId" value="@Model.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill w-100">
+                                <i class="bi bi-trash3 me-1"></i>Xóa ảnh
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

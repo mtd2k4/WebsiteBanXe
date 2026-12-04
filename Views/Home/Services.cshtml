@@ -1,0 +1,611 @@
+@model WebsiteBanXe.Models.ServiceBooking
+@{
+    ViewData["Title"] = "Dịch Vụ Hậu Mãi 3S & Đặt Hẹn Bảo Dưỡng Trực Tuyến";
+    var cars = ViewBag.Cars as List<WebsiteBanXe.Models.Car> ?? new List<WebsiteBanXe.Models.Car>();
+}
+
+<style>
+    .service-hero {
+        background: radial-gradient(circle at 85% 20%, rgba(225, 29, 72, 0.25), transparent 45%),
+                    linear-gradient(135deg, #0b0f19 0%, #111827 60%, #1e293b 100%);
+        padding: 3.2rem 0 2.8rem;
+        color: #fff;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .service-3s-pill {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 14px;
+        padding: 0.75rem 1.1rem;
+        backdrop-filter: blur(8px);
+    }
+
+    .service-pkg-card {
+        background: #ffffff;
+        border-radius: 20px;
+        border: 2px solid #e2e8f0;
+        padding: 1.6rem;
+        transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    .service-pkg-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.12);
+        border-color: #cbd5e1;
+    }
+
+    .service-pkg-card.active {
+        border-color: #e11d48;
+        background: linear-gradient(180deg, #fff1f2 0%, #ffffff 35%);
+        box-shadow: 0 18px 35px -10px rgba(225, 29, 72, 0.2);
+    }
+
+    .service-pkg-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 15px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .odo-pill {
+        border: 1.5px solid #cbd5e1;
+        background: #f8fafc;
+        color: #334155;
+        font-weight: 700;
+        font-size: 0.8rem;
+        border-radius: 50px;
+        padding: 0.35rem 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .odo-pill:hover, .odo-pill.active {
+        background: #e11d48;
+        color: #ffffff;
+        border-color: #e11d48;
+    }
+
+    .svc-slot-card {
+        border: 1.5px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.7rem 0.9rem;
+        cursor: pointer;
+        background: #ffffff;
+        transition: all 0.2s ease;
+        text-align: center;
+    }
+
+    .svc-slot-card:hover {
+        border-color: #94a3b8;
+        background: #f8fafc;
+    }
+
+    .svc-slot-card.active {
+        border-color: #e11d48;
+        background: #fff1f2;
+        color: #be123c;
+        box-shadow: 0 4px 12px rgba(225, 29, 72, 0.12);
+    }
+
+    .step-badge-circle {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #e11d48;
+        color: #ffffff;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+</style>
+
+<!-- HERO BANNER -->
+<section class="service-hero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-danger bg-opacity-25 border border-danger border-opacity-50 text-white small fw-semibold mb-3">
+                    <i class="bi bi-wrench-adjustable-circle-fill text-danger"></i> TRUNG TÂM DỊCH VỤ HẬU MÃI 3S CHÍNH HÃNG
+                </div>
+                <h1 class="fw-extrabold display-6 mb-2">Bảo Dưỡng Định Kỳ, Chẩn Đoán EV & Chăm Sóc Xe Toàn Diện</h1>
+                <p class="text-light opacity-75 mb-4">
+                    Hệ thống xưởng dịch vụ tiêu chuẩn 3S quốc tế với đội ngũ kỹ thuật viên chứng chỉ toàn cầu, trang thiết bị chẩn đoán chuyên sâu và 100% phụ tùng chính hãng.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="#bookingFormSection" class="btn btn-auto-red btn-lg rounded-pill px-4 fw-bold">
+                        <i class="bi bi-calendar2-check-fill me-2"></i>Đặt Lịch Hẹn Bảo Dưỡng Ngay
+                    </a>
+                    <a href="tel:19006886" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                        <i class="bi bi-telephone-inbound-fill text-danger me-2"></i>Cứu Hộ 24/7: 1900 6886
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="service-3s-pill">
+                            <div class="text-danger fw-extrabold fs-4">60 Phút</div>
+                            <div class="small text-white fw-semibold">Bảo dưỡng nhanh</div>
+                            <div class="text-secondary" style="font-size:0.75rem;">Express Maintenance tiêu chuẩn</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="service-3s-pill">
+                            <div class="text-warning fw-extrabold fs-4">100%</div>
+                            <div class="small text-white fw-semibold">Phụ tùng chính hãng</div>
+                            <div class="text-secondary" style="font-size:0.75rem;">Bảo hành phụ tùng tới 24 tháng</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="service-3s-pill">
+                            <div class="text-info fw-extrabold fs-4">25 Hạng Mục</div>
+                            <div class="small text-white fw-semibold">Kiểm tra an toàn</div>
+                            <div class="text-secondary" style="font-size:0.75rem;">Miễn phí 100% khi đặt lịch hẹn</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="service-3s-pill">
+                            <div class="text-success fw-extrabold fs-4">-10%</div>
+                            <div class="small text-white fw-semibold">Phí nhân công</div>
+                            <div class="text-secondary" style="font-size:0.75rem;">Ưu đãi khách đặt hẹn Online</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+    <!-- 6 GÓI DỊCH VỤ CHÍNH HÃNG (INTERACTIVE CARDS) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+        <div>
+            <span class="text-danger fw-bold small text-uppercase">Danh Mục Dịch Vụ 3S</span>
+            <h3 class="fw-extrabold mb-0">Lựa Chọn Hạng Mục Dịch Vụ Cần Đặt Hẹn</h3>
+        </div>
+        <span class="small text-muted"><i class="bi bi-hand-index-thumb text-danger me-1"></i>Nhấn vào gói dịch vụ bên dưới để điền nhanh vào phiếu hẹn</span>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <!-- Gói 1 -->
+        <div class="col-md-6 col-lg-4">
+            <div class="service-pkg-card active" onclick="selectServicePackage(this, 'Bảo dưỡng định kỳ tiêu chuẩn (5.000 - 40.000 km)')">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="service-pkg-icon bg-danger bg-opacity-10 text-danger">
+                            <i class="bi bi-gear-wide-connected"></i>
+                        </div>
+                        <span class="badge bg-danger rounded-pill">Phổ biến nhất</span>
+                    </div>
+                    <h5 class="fw-bold mb-2">1. Bảo Dưỡng Định Kỳ Nhanh (Express 60')</h5>
+                    <p class="small text-secondary mb-3">
+                        Thay dầu máy, lọc dầu, lọc gió động cơ/điều hòa, bảo dưỡng phanh 4 bánh, đảo lốp cân bằng động theo các cấp 5.000km – 80.000km.
+                    </p>
+                </div>
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted d-block" style="font-size:0.72rem;">Thời gian dự kiến</span>
+                        <span class="fw-bold small text-dark"><i class="bi bi-clock me-1 text-danger"></i>45 - 60 phút</span>
+                    </div>
+                    <span class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Chọn gói này <i class="bi bi-arrow-down-short"></i></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gói 2 -->
+        <div class="col-md-6 col-lg-4">
+            <div class="service-pkg-card" onclick="selectServicePackage(this, 'Kiểm tra tổng quát & Chẩn đoán hệ thống điện/pin EV')">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="service-pkg-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="bi bi-cpu-fill"></i>
+                        </div>
+                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">Chuyên gia EV & Hybrid</span>
+                    </div>
+                    <h5 class="fw-bold mb-2">2. Chẩn Đoán Điện Tử, ADAS & Pin Cao Áp EV</h5>
+                    <p class="small text-secondary mb-3">
+                        Đọc lỗi OBD chuyên hãng, kiểm tra sức khỏe pin SOH, hệ thống quản lý nhiệt BMS, hiệu chỉnh radar/camera ADAS và cập nhật phần mềm.
+                    </p>
+                </div>
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted d-block" style="font-size:0.72rem;">Thời gian dự kiến</span>
+                        <span class="fw-bold small text-dark"><i class="bi bi-clock me-1 text-primary"></i>60 - 90 phút</span>
+                    </div>
+                    <span class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Chọn gói này <i class="bi bi-arrow-down-short"></i></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gói 3 -->
+        <div class="col-md-6 col-lg-4">
+            <div class="service-pkg-card" onclick="selectServicePackage(this, 'Sửa chữa Động cơ - Hộp số - Khung gầm')">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="service-pkg-icon bg-warning bg-opacity-15 text-warning">
+                            <i class="bi bi-wrench-adjustable"></i>
+                        </div>
+                        <span class="badge bg-warning text-dark rounded-pill">Kỹ thuật cao</span>
+                    </div>
+                    <h5 class="fw-bold mb-2">3. Sửa Chữa Động Cơ, Hộp Số & Hệ Thống Treo</h5>
+                    <p class="small text-secondary mb-3">
+                        Chẩn đoán và đại tu động cơ, hộp số tự động, hệ thống treo khí nén, thước lái điện và căn chỉnh góc đặt bánh xe 3D Hunter Mỹ.
+                    </p>
+                </div>
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted d-block" style="font-size:0.72rem;">Cam kết chất lượng</span>
+                        <span class="fw-bold small text-dark"><i class="bi bi-shield-check me-1 text-success"></i>Bảo hành 12 tháng</span>
+                    </div>
+                    <span class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Chọn gói này <i class="bi bi-arrow-down-short"></i></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gói 4 -->
+        <div class="col-md-6 col-lg-4">
+            <div class="service-pkg-card" onclick="selectServicePackage(this, 'Đồng sơn phục hồi va chạm & Bảo hiểm thân vỏ')">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="service-pkg-icon bg-success bg-opacity-10 text-success">
+                            <i class="bi bi-palette-fill"></i>
+                        </div>
+                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill">Liên kết Bảo hiểm</span>
+                    </div>
+                    <h5 class="fw-bold mb-2">4. Đồng Sơn Công Nghệ Cao & Giám Định Bảo Hiểm</h5>
+                    <p class="small text-secondary mb-3">
+                        Phòng sơn hấp sấy tiêu chuẩn châu Âu, pha màu vi tính chính xác 100%, hỗ trợ thủ tục giám định và bồi thường bảo hiểm thân vỏ trọn gói.
+                    </p>
+                </div>
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted d-block" style="font-size:0.72rem;">Hỗ trợ thủ tục</span>
+                        <span class="fw-bold small text-dark"><i class="bi bi-file-earmark-check me-1 text-success"></i>Bảo lãnh viện phí xe</span>
+                    </div>
+                    <span class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Chọn gói này <i class="bi bi-arrow-down-short"></i></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gói 5 -->
+        <div class="col-md-6 col-lg-4">
+            <div class="service-pkg-card" onclick="selectServicePackage(this, 'Chăm sóc làm đẹp xe (Phủ Ceramic, Phim cách nhiệt, Nội thất)')">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="service-pkg-icon bg-info bg-opacity-10 text-info">
+                            <i class="bi bi-stars"></i>
+                        </div>
+                        <span class="badge bg-info bg-opacity-10 text-info rounded-pill">Auto Detailing</span>
+                    </div>
+                    <h5 class="fw-bold mb-2">5. Chăm Sóc Xe Chuyên Sâu Detailing & Ceramic</h5>
+                    <p class="small text-secondary mb-3">
+                        Đánh bóng hiệu chỉnh bề mặt sơn, phủ gốm Ceramic 9H bóng gương, dán phim cách nhiệt 3M Crystalline, dọn nội thất & khử mùi Ozone.
+                    </p>
+                </div>
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted d-block" style="font-size:0.72rem;">Thời gian dự kiến</span>
+                        <span class="fw-bold small text-dark"><i class="bi bi-clock me-1 text-info"></i>3 - 8 giờ</span>
+                    </div>
+                    <span class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Chọn gói này <i class="bi bi-arrow-down-short"></i></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gói 6 -->
+        <div class="col-md-6 col-lg-4">
+            <div class="service-pkg-card" onclick="selectServicePackage(this, 'Đăng kiểm hộ & Kiểm tra an toàn trước chuyến đi xa')">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="service-pkg-icon bg-secondary bg-opacity-10 text-dark">
+                            <i class="bi bi-shield-fill-check"></i>
+                        </div>
+                        <span class="badge bg-dark rounded-pill">Dịch vụ VIP</span>
+                    </div>
+                    <h5 class="fw-bold mb-2">6. Kiểm Tra An Toàn Chuyến Đi Xa & Khử Khuẩn</h5>
+                    <p class="small text-secondary mb-3">
+                        Kiểm tra toàn diện 25 điểm an toàn (phanh, lốp, ắc quy, đèn chiếu sáng, gạt mưa, dung dịch làm mát) trước kỳ nghỉ lễ hoặc hành trình dài.
+                    </p>
+                </div>
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted d-block" style="font-size:0.72rem;">Thời gian dự kiến</span>
+                        <span class="fw-bold small text-dark"><i class="bi bi-clock me-1 text-danger"></i>30 - 45 phút</span>
+                    </div>
+                    <span class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Chọn gói này <i class="bi bi-arrow-down-short"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORM ĐẶT LỊCH DỊCH VỤ & SIDEBAR -->
+    <div class="row g-4 align-items-start" id="bookingFormSection">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow rounded-4 p-4 p-lg-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <span class="badge bg-danger px-3 py-2 rounded-pill">
+                        <i class="bi bi-envelope-check-fill me-1"></i>XÁC NHẬN PHIẾU HẸN QUA EMAIL TỰ ĐỘNG
+                    </span>
+                    <span class="small text-muted fw-semibold">Mã phiếu tự động: <code>SV-@DateTime.Now.ToString("yyyyMMdd")-XXX</code></span>
+                </div>
+                <h4 class="fw-extrabold mb-1">Phiếu Đặt Hẹn Dịch Vụ & Bảo Dưỡng Trực Tuyến</h4>
+                <p class="small text-secondary mb-4">Quý khách vui lòng điền thông tin bên dưới để được sắp xếp khoang dịch vụ ưu tiên không cần chờ đợi.</p>
+
+                <form asp-controller="Home" asp-action="BookService" method="post" class="swal-loading-form"
+                      data-loading-title="Đang khởi tạo phiếu hẹn Dịch vụ 3S..."
+                      data-loading-text="Hệ thống đang sắp xếp khoang bảo dưỡng và gửi Email xác nhận tự động...">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <!-- Thông tin chủ xe -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Họ và tên chủ xe <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-person-fill text-secondary"></i></span>
+                                <input asp-for="CustomerName" class="form-control" placeholder="VD: Nguyễn Văn An" required />
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Số điện thoại liên hệ <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-telephone-fill text-secondary"></i></span>
+                                <input asp-for="CustomerPhone" class="form-control" placeholder="VD: 0988224802" required />
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Địa chỉ Email nhận phiếu hẹn tự động <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-envelope-at-fill text-secondary"></i></span>
+                                <input asp-for="CustomerEmail" type="email" class="form-control" placeholder="khachhang@gmail.com" required />
+                            </div>
+                        </div>
+
+                        <!-- Thông tin xe & ODO -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Dòng xe đang sử dụng <span class="text-danger">*</span></label>
+                            <input asp-for="CarModel" list="carModelList" class="form-control" placeholder="Chọn hoặc nhập tên xe..." required />
+                            <datalist id="carModelList">
+                                @foreach (var c in cars)
+                                {
+                                    <option value="@c.Name"></option>
+                                }
+                            </datalist>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">Biển số xe <span class="text-danger">*</span></label>
+                            <input asp-for="LicensePlate" class="form-control text-uppercase fw-bold" placeholder="19A-888.99" required />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">Số ODO (km)</label>
+                            <input asp-for="CurrentMileage" id="CurrentMileage" type="number" class="form-control fw-bold" min="0" step="500" />
+                        </div>
+
+                        <!-- Chọn nhanh mốc bảo dưỡng ODO -->
+                        <div class="col-12">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="small text-muted fw-semibold me-1"><i class="bi bi-speedometer2 me-1"></i>Chọn nhanh cấp bảo dưỡng:</span>
+                                <span class="odo-pill" onclick="setOdoMileage(this, 5000)">5.000 km</span>
+                                <span class="odo-pill active" onclick="setOdoMileage(this, 10000)">10.000 km</span>
+                                <span class="odo-pill" onclick="setOdoMileage(this, 20000)">20.000 km</span>
+                                <span class="odo-pill" onclick="setOdoMileage(this, 40000)">40.000 km</span>
+                                <span class="odo-pill" onclick="setOdoMileage(this, 80000)">80.000 km</span>
+                            </div>
+                        </div>
+
+                        <!-- Hạng mục dịch vụ -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Hạng mục dịch vụ yêu cầu <span class="text-danger">*</span></label>
+                            <select asp-for="ServiceType" id="ServiceType" class="form-select fw-semibold border-danger border-opacity-50">
+                                <option value="Bảo dưỡng định kỳ tiêu chuẩn (5.000 - 40.000 km)">1. Bảo dưỡng định kỳ tiêu chuẩn (5.000 - 40.000 km)</option>
+                                <option value="Kiểm tra tổng quát & Chẩn đoán hệ thống điện/pin EV">2. Kiểm tra tổng quát & Chẩn đoán hệ thống điện/pin EV</option>
+                                <option value="Sửa chữa Động cơ - Hộp số - Khung gầm">3. Sửa chữa Động cơ - Hộp số - Khung gầm</option>
+                                <option value="Đồng sơn phục hồi va chạm & Bảo hiểm thân vỏ">4. Đồng sơn phục hồi va chạm & Bảo hiểm thân vỏ</option>
+                                <option value="Chăm sóc làm đẹp xe (Phủ Ceramic, Phim cách nhiệt, Nội thất)">5. Chăm sóc làm đẹp xe (Phủ Ceramic, Phim cách nhiệt, Nội thất)</option>
+                                <option value="Đăng kiểm hộ & Kiểm tra an toàn trước chuyến đi xa">6. Đăng kiểm hộ & Kiểm tra an toàn trước chuyến đi xa</option>
+                            </select>
+                        </div>
+
+                        <!-- Ngày hẹn & Khung giờ -->
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold small">Ngày đưa xe tới xưởng <span class="text-danger">*</span></label>
+                            <input asp-for="AppointmentDate" type="date" class="form-control fw-semibold" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+
+                        <div class="col-md-7">
+                            <label class="form-label fw-bold small">Khung giờ tiếp nhận ưu tiên <span class="text-danger">*</span></label>
+                            <input type="hidden" asp-for="AppointmentTimeSlot" id="AppointmentTimeSlot" value="08:00 - 09:30" />
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="svc-slot-card active" onclick="selectSvcSlot(this, '08:00 - 09:30')">
+                                        <div class="fw-bold small"><i class="bi bi-sunrise-fill text-warning me-1"></i>08:00 - 09:30</div>
+                                        <div class="text-muted" style="font-size:0.7rem;">Đầu giờ sáng</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="svc-slot-card" onclick="selectSvcSlot(this, '09:30 - 11:30')">
+                                        <div class="fw-bold small"><i class="bi bi-sun-fill text-warning me-1"></i>09:30 - 11:30</div>
+                                        <div class="text-muted" style="font-size:0.7rem;">Giữa giờ sáng</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="svc-slot-card" onclick="selectSvcSlot(this, '13:30 - 15:00')">
+                                        <div class="fw-bold small"><i class="bi bi-cloud-sun-fill text-primary me-1"></i>13:30 - 15:00</div>
+                                        <div class="text-muted" style="font-size:0.7rem;">Đầu giờ chiều</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="svc-slot-card" onclick="selectSvcSlot(this, '15:00 - 17:00')">
+                                        <div class="fw-bold small"><i class="bi bi-sunset-fill text-danger me-1"></i>15:00 - 17:00</div>
+                                        <div class="text-muted" style="font-size:0.7rem;">Cuối giờ chiều</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chọn Xưởng 3S -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Địa điểm Xưởng Dịch Vụ 3S <span class="text-danger">*</span></label>
+                            <select asp-for="ShowroomLocation" class="form-select">
+                                <option value="Xưởng Dịch vụ 3S AutoPro Việt Trì - Đại lộ Hùng Vương, Phú Thọ">Xưởng Dịch vụ 3S AutoPro Việt Trì - Số 168 Đại lộ Hùng Vương, Phú Thọ</option>
+                                <option value="Xưởng Dịch vụ 3S AutoPro Hà Nội - Phạm Hùng, Nam Từ Liêm">Xưởng Dịch vụ 3S AutoPro Hà Nội - Số 88 Phạm Hùng, Nam Từ Liêm, Hà Nội</option>
+                                <option value="Xưởng Dịch vụ 3S AutoPro TP.HCM - Quận 7, TP.HCM">Xưởng Dịch vụ 3S AutoPro TP.HCM - Nguyễn Văn Linh, Quận 7, TP.HCM</option>
+                            </select>
+                        </div>
+
+                        <!-- Ghi chú -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Mô tả triệu chứng / Yêu cầu kỹ thuật viên lưu ý</label>
+                            <textarea asp-for="SymptomDescription" rows="3" class="form-control" placeholder="VD: Xe báo đèn nhắc bảo dưỡng định kỳ, cần kiểm tra thêm áp suất lốp và vệ sinh dàn lạnh điều hòa..."></textarea>
+                        </div>
+
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-auto-red btn-lg w-100 rounded-pill fw-bold py-3 shadow-sm">
+                                <i class="bi bi-calendar2-check-fill me-2"></i>Xác Nhận Đặt Hẹn Dịch Vụ 3S & Nhận Phiếu Qua Email
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- SIDEBAR CAM KẾT 3S & QUY TRÌNH -->
+        <div class="col-lg-5">
+            <div class="sticky-sidebar">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-dark text-white mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="badge bg-warning text-dark fw-bold">VIP SERVICE</span>
+                        <h5 class="fw-bold mb-0">Quyền Lợi Đặt Lịch Trực Tuyến</h5>
+                    </div>
+                    <div class="d-flex flex-column gap-3 small">
+                        <div class="d-flex gap-3 align-items-start">
+                            <div class="step-badge-circle">1</div>
+                            <div>
+                                <div class="fw-bold text-white">Ưu tiên khoang sửa chữa Express</div>
+                                <div class="text-light opacity-75">Cố vấn dịch vụ chuẩn bị sẵn phụ tùng trước khi xe tới xưởng, không cần xếp hàng chờ.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3 align-items-start">
+                            <div class="step-badge-circle">2</div>
+                            <div>
+                                <div class="fw-bold text-white">Miễn phí kiểm tra 25 hạng mục an toàn</div>
+                                <div class="text-light opacity-75">Đọc lỗi điện tử OBD, kiểm tra hệ thống phanh, lốp, ắc quy 12V và góc đặt bánh xe.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3 align-items-start">
+                            <div class="step-badge-circle">3</div>
+                            <div>
+                                <div class="fw-bold text-white">Giảm 10% phí nhân công & Tặng rửa xe hút bụi</div>
+                                <div class="text-light opacity-75">Áp dụng cho mọi phiếu hẹn đặt trước trên hệ thống kèm phòng chờ Lounge 5 sao miễn phí.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng tham khảo cấp bảo dưỡng -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                    <h6 class="fw-extrabold mb-3"><i class="bi bi-journal-check text-danger me-2"></i>Khuyến Nghị Các Cấp Bảo Dưỡng Định Kỳ</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Cấp bảo dưỡng</th>
+                                    <th>Mốc ODO</th>
+                                    <th>Thời gian</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-semibold">Cấp Nhỏ (Sơ cấp)</td>
+                                    <td>5.000 - 15.000 km</td>
+                                    <td><span class="badge bg-success bg-opacity-10 text-success">~45 phút</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold">Cấp Trung Bình</td>
+                                    <td>10.000 - 30.000 km</td>
+                                    <td><span class="badge bg-primary bg-opacity-10 text-primary">~60 phút</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold">Cấp Lớn Toàn Diện</td>
+                                    <td>40.000 - 80.000 km</td>
+                                    <td><span class="badge bg-warning text-dark">~120 phút</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Hotline Cứu Hộ -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 border-start border-4 border-danger">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-danger bg-opacity-10 text-danger mb-1">HỖ TRỢ KHẨN CẤP 24/7</span>
+                            <h6 class="fw-extrabold mb-1">Cứu Hộ Giao Thông & Kích Bình Lưu Động</h6>
+                            <p class="small text-secondary mb-2">Xe gặp sự cố trên đường? Gọi ngay đội xe cứu hộ chuyên dụng AutoPro.</p>
+                            <a href="tel:19006886" class="btn btn-sm btn-auto-red rounded-pill px-3 fw-bold">
+                                <i class="bi bi-telephone-fill me-1"></i>Gọi Cứu Hộ: 1900 6886
+                            </a>
+                        </div>
+                        <div class="display-5 text-danger opacity-75 d-none d-sm-block">
+                            <i class="bi bi-truck-flatbed"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function selectServicePackage(cardEl, serviceValue) {
+            document.querySelectorAll('.service-pkg-card').forEach(c => c.classList.remove('active'));
+            cardEl.classList.add('active');
+
+            const selectEl = document.getElementById('ServiceType');
+            if (selectEl) {
+                selectEl.value = serviceValue;
+            }
+
+            const formSection = document.getElementById('bookingFormSection');
+            if (formSection) {
+                formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            if (window.AutoProSwal) {
+                AutoProSwal.toast('info', 'Đã chọn hạng mục: ' + serviceValue);
+            }
+        }
+
+        function setOdoMileage(pillEl, km) {
+            document.querySelectorAll('.odo-pill').forEach(p => p.classList.remove('active'));
+            pillEl.classList.add('active');
+            const input = document.getElementById('CurrentMileage');
+            if (input) input.value = km;
+        }
+
+        function selectSvcSlot(slotEl, slotVal) {
+            document.querySelectorAll('.svc-slot-card').forEach(s => s.classList.remove('active'));
+            slotEl.classList.add('active');
+            const hiddenInput = document.getElementById('AppointmentTimeSlot');
+            if (hiddenInput) hiddenInput.value = slotVal;
+        }
+    </script>
+}

@@ -1,0 +1,49 @@
+@model List<WebsiteBanXe.Models.FaqItem>
+@{
+    ViewData["Title"] = "Câu Hỏi Thường Gặp (FAQ)";
+}
+
+<div class="bg-dark text-white py-4">
+    <div class="container">
+        <h2 class="fw-bold mb-1"><i class="bi bi-patch-question-fill text-danger me-2"></i>Câu Hỏi Thường Gặp (FAQ)</h2>
+        <p class="text-secondary mb-0">Giải đáp chi tiết về quy trình đặt xe, đặt cọc qua Stripe Checkout, thủ tục trả góp, lái thử và bảo hành.</p>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="accordion shadow-sm rounded-4 overflow-hidden" id="faqPageAccordion">
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var item = Model[i];
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button @(i == 0 ? "" : "collapsed") fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faqItem@(item.Id)">
+                                <span class="badge bg-danger me-2">@item.Category</span> @item.Question
+                            </button>
+                        </h2>
+                        <div id="faqItem@(item.Id)" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#faqPageAccordion">
+                            <div class="accordion-body text-secondary lh-lg">
+                                @item.Answer
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <h5 class="fw-bold mb-2">Chưa tìm thấy câu trả lời?</h5>
+                <p class="small text-secondary mb-3">Hãy gửi câu hỏi trực tiếp cho đội ngũ chuyên viên tư vấn của AutoPro Showroom để nhận phản hồi qua Email và Điện thoại.</p>
+                <a asp-controller="Home" asp-action="Contact" class="btn btn-auto-red w-100 mb-2">
+                    <i class="bi bi-envelope-paper me-1"></i>Gửi Câu Hỏi Liên Hệ
+                </a>
+                <a asp-controller="TestDrives" asp-action="Index" class="btn btn-outline-dark w-100">
+                    <i class="bi bi-speedometer2 me-1"></i>Đăng Ký Lái Thử
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+

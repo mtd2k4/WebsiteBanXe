@@ -1,0 +1,417 @@
+@model WebsiteBanXe.Models.ContactMessage
+@{
+    ViewData["Title"] = "Liên Hệ Showroom 3S & Yêu Cầu Tư Vấn Báo Giá";
+    var cars = ViewBag.Cars as List<WebsiteBanXe.Models.Car> ?? new();
+}
+
+<style>
+    .contact-hero {
+        background: radial-gradient(circle at 82% 22%, rgba(225, 29, 72, 0.25), transparent 45%),
+                    linear-gradient(135deg, #0b0f19 0%, #111827 65%, #1e293b 100%);
+        padding: 3.2rem 0 4.5rem;
+        color: #fff;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .contact-channel-row {
+        margin-top: -2.8rem;
+        position: relative;
+        z-index: 5;
+    }
+
+    .channel-card {
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 15px 35px -12px rgba(15, 23, 42, 0.1);
+        height: 100%;
+        transition: all 0.25s ease;
+    }
+
+    .channel-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 22px 40px -12px rgba(15, 23, 42, 0.15);
+        border-color: #cbd5e1;
+    }
+
+    .channel-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        flex-shrink: 0;
+    }
+
+    .topic-pill {
+        border: 1.5px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 0.75rem 1rem;
+        background: #f8fafc;
+        color: #334155;
+        font-weight: 700;
+        font-size: 0.84rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        height: 100%;
+    }
+
+    .topic-pill:hover {
+        border-color: #94a3b8;
+        background: #ffffff;
+    }
+
+    .topic-pill.active {
+        border-color: #e11d48;
+        background: #fff1f2;
+        color: #be123c;
+        box-shadow: 0 6px 16px rgba(225, 29, 72, 0.12);
+    }
+
+    .branch-tab-btn {
+        border: 1px solid rgba(255,255,255,0.16);
+        background: rgba(255,255,255,0.06);
+        color: #cbd5e1;
+        border-radius: 50px;
+        padding: 0.4rem 0.95rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .branch-tab-btn.active,
+    .branch-tab-btn:hover {
+        background: #e11d48;
+        color: #ffffff;
+        border-color: #e11d48;
+    }
+
+    .car-mini-preview {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border: 1.5px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 0.85rem 1rem;
+    }
+</style>
+
+<!-- HERO HEADER -->
+<section class="contact-hero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-danger bg-opacity-25 border border-danger border-opacity-50 text-white small fw-semibold mb-3">
+                    <i class="bi bi-headset text-danger"></i> TRUNG TÂM CHĂM SÓC KHÁCH HÀNG & TƯ VẤN MUA XE 24/7
+                </div>
+                <h1 class="fw-extrabold display-6 mb-2">Liên Hệ AutoPro Showroom & Nhận Báo Giá Lăn Bánh Ưu Đãi</h1>
+                <p class="text-light opacity-75 mb-0">
+                    Đội ngũ chuyên viên tư vấn sản phẩm, hỗ trợ vay trả góp ngân hàng và dịch vụ hậu mãi 3S luôn sẵn sàng phục vụ quý khách.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a asp-controller="Orders" asp-action="Track" class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold">
+                    <i class="bi bi-search me-2 text-danger"></i>Tra Cứu Đơn Hàng & Lịch Hẹn
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container pb-5">
+    <!-- 3 KÊNH LIÊN HỆ NHANH -->
+    <div class="row g-4 contact-channel-row mb-5">
+        <div class="col-md-4">
+            <div class="channel-card d-flex align-items-start gap-3">
+                <div class="channel-icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-telephone-outbound-fill"></i>
+                </div>
+                <div>
+                    <span class="badge bg-danger bg-opacity-10 text-danger mb-1">PHẢN HỒI TỨC THÌ</span>
+                    <h6 class="fw-extrabold mb-1">Hotline Kinh Doanh 24/7</h6>
+                    <p class="small text-secondary mb-2">Báo giá lăn bánh, ưu đãi tiền mặt & thủ tục trả góp ngân hàng.</p>
+                    <a href="tel:19006886" class="fw-extrabold fs-5 text-danger text-decoration-none">1900 6886</a>
+                    <span class="text-muted small ms-1">/ 0988 224 802</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="channel-card d-flex align-items-start gap-3">
+                <div class="channel-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-envelope-check-fill"></i>
+                </div>
+                <div>
+                    <span class="badge bg-primary bg-opacity-10 text-primary mb-1">SMTP AUTO-REPLY</span>
+                    <h6 class="fw-extrabold mb-1">Hộp Thư Chăm Sóc Khách Hàng</h6>
+                    <p class="small text-secondary mb-2">Tự động gửi phiếu xác nhận yêu cầu tư vấn & bảng tính trả góp.</p>
+                    <a href="mailto:cskh@autopro-viettri.vn" class="fw-bold text-dark text-decoration-none">cskh@autopro-viettri.vn</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="channel-card d-flex align-items-start gap-3">
+                <div class="channel-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div>
+                    <span class="badge bg-success bg-opacity-10 text-success mb-1">MỞ CỬA CẢ CHỦ NHẬT & LỄ</span>
+                    <h6 class="fw-extrabold mb-1">Giờ Làm Việc Showroom 3S</h6>
+                    <p class="small text-secondary mb-2">Đón tiếp khách tham quan xe, lái thử & bảo dưỡng định kỳ.</p>
+                    <div class="fw-bold text-dark">08:00 – 20:00 (Thứ 2 – Chủ Nhật)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORM YÊU CẦU TƯ VẤN & HỆ THỐNG SHOWROOM -->
+    <div class="row g-4 align-items-start">
+        <!-- CỘT TRÁI: FORM TƯ VẤN -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow rounded-4 p-4 p-lg-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="badge bg-danger rounded-pill px-3 py-2">
+                        <i class="bi bi-lightning-charge-fill me-1"></i>PHẢN HỒI TỰ ĐỘNG QUA EMAIL SMTP
+                    </span>
+                    <span class="small text-muted"><i class="bi bi-shield-lock-fill text-success me-1"></i>Bảo mật thông tin khách hàng 100%</span>
+                </div>
+
+                <h3 class="fw-extrabold mb-1">Gửi Yêu Cầu Tư Vấn & Nhận Báo Giá Lăn Bánh</h3>
+                <p class="small text-secondary mb-4">
+                    Chọn chủ đề cần hỗ trợ và mẫu xe bạn đang quan tâm, chuyên viên tư vấn sẽ liên hệ kèm bảng dự toán chi tiết.
+                </p>
+
+                <form asp-controller="Home" asp-action="Contact" method="post" class="swal-loading-form"
+                      data-loading-title="Đang gửi yêu cầu tư vấn..."
+                      data-loading-text="Hệ thống đang ghi nhận yêu cầu và gửi Email xác nhận tự động tới hộp thư của bạn...">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <!-- Chọn nhanh chủ đề cần tư vấn -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small mb-2">1. Chọn chủ đề bạn cần tư vấn <span class="text-danger">*</span></label>
+                            <input type="hidden" asp-for="Subject" id="SubjectInput" value="Nhận báo giá lăn bánh & Khuyến mãi tháng này" />
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <div class="topic-pill active" onclick="selectContactTopic(this, 'Nhận báo giá lăn bánh & Khuyến mãi tháng này')">
+                                        <i class="bi bi-cash-coin fs-5 text-danger"></i>
+                                        <span>Báo giá lăn bánh & Ưu đãi tháng</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="topic-pill" onclick="selectContactTopic(this, 'Tư vấn thủ tục mua xe trả góp ngân hàng')">
+                                        <i class="bi bi-bank2 fs-5 text-primary"></i>
+                                        <span>Thủ tục mua xe trả góp ngân hàng</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="topic-pill" onclick="selectContactTopic(this, 'Tư vấn đặt cọc trực tuyến & Giao xe tận nhà')">
+                                        <i class="bi bi-credit-card-2-front-fill fs-5 text-success"></i>
+                                        <span>Đặt cọc giữ xe & Giao xe tận nhà</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="topic-pill" onclick="selectContactTopic(this, 'Hỗ trợ kỹ thuật & Bảo hành dịch vụ 3S')">
+                                        <i class="bi bi-tools fs-5 text-warning"></i>
+                                        <span>Tư vấn kỹ thuật & Bảo hành 3S</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chọn mẫu xe quan tâm + Live Preview -->
+                        <div class="col-12 mt-3">
+                            <label class="form-label fw-bold small">2. Mẫu xe bạn đang quan tâm (Tùy chọn)</label>
+                            <select asp-for="InterestedCarId" id="InterestedCarSelect" class="form-select fw-semibold" onchange="updateContactCarPreview()">
+                                <option value="" data-name="" data-price="" data-img="" data-brand="">-- Chọn mẫu xe cần nhận báo giá chi tiết --</option>
+                                @foreach (var c in cars)
+                                {
+                                    <option value="@c.Id"
+                                            data-name="@c.Name"
+                                            data-brand="@c.Brand"
+                                            data-price="@c.EffectivePrice.ToString("N0") đ"
+                                            data-img="@c.ThumbnailUrl">
+                                        [@c.Brand] @c.Name — @c.EffectivePrice.ToString("N0") đ
+                                    </option>
+                                }
+                            </select>
+
+                            <!-- Khung preview mẫu xe tự động hiện khi chọn -->
+                            <div id="contactCarPreviewBox" class="car-mini-preview mt-2 d-none">
+                                <div class="d-flex align-items-center justify-content-between gap-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img id="previewCarImg" src="" alt="Car" class="rounded-3 bg-white border" style="width:78px;height:54px;object-fit:cover;" />
+                                        <div>
+                                            <span id="previewCarBrand" class="badge bg-dark mb-1" style="font-size:0.68rem;"></span>
+                                            <div id="previewCarName" class="fw-extrabold small text-dark"></div>
+                                            <div id="previewCarPrice" class="fw-bold small text-danger"></div>
+                                        </div>
+                                    </div>
+                                    <a id="previewCarEstimatorLink" href="/Home/CostEstimator" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold flex-shrink-0">
+                                        <i class="bi bi-calculator me-1"></i>Tính lăn bánh
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Thông tin cá nhân -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Họ và tên quý khách <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-person-fill text-secondary"></i></span>
+                                <input asp-for="FullName" class="form-control" placeholder="VD: Nguyễn Văn Minh" required />
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Số điện thoại liên hệ <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-telephone-fill text-secondary"></i></span>
+                                <input asp-for="Phone" class="form-control" placeholder="VD: 0988224802" required />
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Địa chỉ Email nhận báo giá & xác nhận tự động <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-envelope-at-fill text-secondary"></i></span>
+                                <input asp-for="Email" type="email" class="form-control" placeholder="khachhang@gmail.com" required />
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold small">Nội dung câu hỏi hoặc yêu cầu chi tiết <span class="text-danger">*</span></label>
+                            <textarea asp-for="Message" id="ContactMessageText" rows="4" class="form-control"
+                                      placeholder="VD: Tôi muốn nhận bảng tính trả góp tối đa 70% trong 5 năm và ưu đãi phụ kiện khi mua xe trong tháng này..." required></textarea>
+                        </div>
+
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-auto-red btn-lg w-100 rounded-pill fw-bold py-3 shadow-sm">
+                                <i class="bi bi-send-check-fill me-2"></i>Gửi Yêu Cầu Tư Vấn & Nhận Email Xác Nhận Ngay
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: HỆ THỐNG SHOWROOM 3S & BẢN ĐỒ -->
+        <div class="col-lg-5">
+            <div class="sticky-sidebar">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-dark text-white mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge bg-danger">HỆ THỐNG SHOWROOM 3S</span>
+                        <span class="small text-warning fw-semibold"><i class="bi bi-pin-map-fill me-1"></i>3 Chi Nhánh Toàn Quốc</span>
+                    </div>
+                    <h4 class="fw-extrabold mb-2">AutoPro Luxury & EV</h4>
+                    <p class="small text-light opacity-75 mb-3">
+                        Chọn chi nhánh gần quý khách nhất để xem địa chỉ và bản đồ chỉ đường trực tiếp:
+                    </p>
+
+                    <!-- Nút chuyển đổi chi nhánh -->
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="branch-tab-btn active"
+                                onclick="switchShowroomBranch(this, 'Trụ Sở Chính AutoPro Việt Trì - Phú Thọ', 'Số 168 Đại lộ Hùng Vương, TP. Việt Trì, Tỉnh Phú Thọ', '1900 6886 - 0988 224 802', 'https://www.google.com/maps?q=Dai+hoc+Cong+nghiep+Viet+Tri+Phu+Tho&output=embed')">
+                            <i class="bi bi-geo-alt-fill me-1"></i>Phú Thọ (3S Chính)
+                        </button>
+                        <button type="button" class="branch-tab-btn"
+                                onclick="switchShowroomBranch(this, 'Showroom 3S AutoPro Hà Nội', 'Số 88 Phạm Hùng, Quận Nam Từ Liêm, TP. Hà Nội', '1900 6886 - 0912 368 888', 'https://www.google.com/maps?q=88+Pham+Hung+Nam+Tu+Liem+Ha+Noi&output=embed')">
+                            <i class="bi bi-geo-alt-fill me-1"></i>Hà Nội
+                        </button>
+                        <button type="button" class="branch-tab-btn"
+                                onclick="switchShowroomBranch(this, 'Showroom 3S AutoPro Sài Gòn', 'Đại lộ Nguyễn Văn Linh, Phú Mỹ Hưng, Quận 7, TP.HCM', '1900 6886 - 0909 888 999', 'https://www.google.com/maps?q=Nguyen+Van+Linh+Quan+7+Ho+Chi+Minh&output=embed')">
+                            <i class="bi bi-geo-alt-fill me-1"></i>TP. Hồ Chí Minh
+                        </button>
+                    </div>
+
+                    <!-- Thông tin chi nhánh đang chọn -->
+                    <div class="p-3 rounded-3 bg-white bg-opacity-10 border border-white border-opacity-10 mb-3 small">
+                        <div id="branchTitle" class="fw-extrabold text-warning fs-6 mb-1">Trụ Sở Chính AutoPro Việt Trì - Phú Thọ</div>
+                        <div class="d-flex gap-2 mb-1">
+                            <i class="bi bi-geo-alt text-danger"></i>
+                            <span id="branchAddress" class="text-light">Số 168 Đại lộ Hùng Vương, TP. Việt Trì, Tỉnh Phú Thọ</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <i class="bi bi-telephone text-success"></i>
+                            <span id="branchPhone" class="text-light fw-semibold">1900 6886 - 0988 224 802</span>
+                        </div>
+                    </div>
+
+                    <!-- Bản đồ Google Maps -->
+                    <div class="rounded-4 overflow-hidden border border-secondary">
+                        <iframe id="branchMapIframe"
+                                src="https://www.google.com/maps?q=Dai+hoc+Cong+nghiep+Viet+Tri+Phu+Tho&output=embed"
+                                width="100%" height="235" style="border:0;display:block;" allowfullscreen="" loading="lazy"></iframe>
+                    </div>
+                </div>
+
+                <!-- Card FAQ & Giải đáp nhanh -->
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h6 class="fw-extrabold mb-1"><i class="bi bi-patch-question-fill text-danger me-1"></i>Câu Hỏi Thường Gặp (FAQ)</h6>
+                            <p class="small text-secondary mb-2">Giải đáp nhanh thủ tục đặt cọc, trả góp ngân hàng và chế độ bảo hành xe.</p>
+                            <a asp-controller="Home" asp-action="Faq" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">
+                                Xem trung tâm FAQ <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                        <div class="fs-1 text-danger opacity-50 d-none d-sm-block">
+                            <i class="bi bi-chat-square-quote-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function selectContactTopic(pillEl, topicVal) {
+            document.querySelectorAll('.topic-pill').forEach(p => p.classList.remove('active'));
+            pillEl.classList.add('active');
+            const input = document.getElementById('SubjectInput');
+            if (input) input.value = topicVal;
+        }
+
+        function updateContactCarPreview() {
+            const select = document.getElementById('InterestedCarSelect');
+            const box = document.getElementById('contactCarPreviewBox');
+            if (!select || !box) return;
+
+            const opt = select.options[select.selectedIndex];
+            const carId = select.value;
+            if (!carId) {
+                box.classList.add('d-none');
+                return;
+            }
+
+            document.getElementById('previewCarImg').src = opt.getAttribute('data-img') || '';
+            document.getElementById('previewCarBrand').textContent = opt.getAttribute('data-brand') || '';
+            document.getElementById('previewCarName').textContent = opt.getAttribute('data-name') || '';
+            document.getElementById('previewCarPrice').textContent = 'Giá ưu đãi: ' + (opt.getAttribute('data-price') || '');
+            document.getElementById('previewCarEstimatorLink').href = '/Home/CostEstimator?carId=' + carId;
+            box.classList.remove('d-none');
+        }
+
+        function switchShowroomBranch(btnEl, title, address, phone, mapUrl) {
+            document.querySelectorAll('.branch-tab-btn').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+
+            document.getElementById('branchTitle').textContent = title;
+            document.getElementById('branchAddress').textContent = address;
+            document.getElementById('branchPhone').textContent = phone;
+            document.getElementById('branchMapIframe').src = mapUrl;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            updateContactCarPreview();
+        });
+    </script>
+}

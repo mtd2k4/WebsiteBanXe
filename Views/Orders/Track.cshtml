@@ -1,0 +1,152 @@
+@{
+    ViewData["Title"] = "Tra Cứu Đơn Đặt Xe, Lịch Lái Thử & Dịch Vụ";
+    var orders = ViewBag.Orders as List<WebsiteBanXe.Models.CarOrder> ?? new();
+    var testDrives = ViewBag.TestDrives as List<WebsiteBanXe.Models.TestDriveBooking> ?? new();
+    var services = ViewBag.Services as List<WebsiteBanXe.Models.ServiceBooking> ?? new();
+}
+
+<div class="bg-dark text-white py-4">
+    <div class="container">
+        <h2 class="fw-bold mb-1"><i class="bi bi-search text-danger me-2"></i>Tra Cứu Đơn Hàng, Đặt Cọc Stripe & Lịch Hẹn</h2>
+        <p class="text-secondary mb-0">Nhập Mã đơn hàng (VD: ORD-20261101-8801), Số điện thoại (VD: 0977889900) hoặc Email để kiểm tra trạng thái.</p>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <form asp-action="Track" method="get" class="row g-2 align-items-center">
+            <div class="col-md-9">
+                <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-lg"
+                       placeholder="Nhập Mã đơn (ORD-...), Mã lái thử (TD-...), Số điện thoại (0977889900) hoặc Email..." />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-auto-red btn-lg w-100">
+                    <i class="bi bi-search me-1"></i>Tra Cứu Ngay
+                </button>
+            </div>
+        </form>
+        <div class="small text-muted mt-2">
+            Gợi ý dữ liệu mẫu để tra cứu nhanh: <code>ORD-20261101-8801</code> hoặc SĐT <code>0977889900</code> hoặc Email <code>khachhang@gmail.com</code>
+        </div>
+    </div>
+
+    <!-- Đơn đặt xe -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-bag-check-fill text-danger me-2"></i>Đơn Đặt Mua Xe & Đặt Cọc (@orders.Count)</h5>
+        @if (!orders.Any())
+        {
+            <p class="text-muted small mb-0">Chưa có đơn đặt xe nào khớp với thông tin tra cứu.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Mẫu xe</th>
+                            <th>Khách hàng</th>
+                            <th>Hình thức</th>
+                            <th>Số tiền cọc</th>
+                            <th>Thanh toán</th>
+                            <th>Trạng thái đơn</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in orders)
+                        {
+                            <tr>
+                                <td class="fw-bold text-danger">@o.OrderCode</td>
+                                <td class="fw-semibold">@(o.Car?.Name) <br /><small class="text-muted">Màu: @o.SelectedColor</small></td>
+                                <td>@o.CustomerName <br /><small class="text-muted">@o.CustomerPhone</small></td>
+                                <td>
+                                    @if (o.OrderType == "StripeDeposit")
+                                    {
+                                        <span class="badge bg-primary">Đặt cọc Stripe</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Tư vấn (Không cọc)</span>
+                                    }
+                                </td>
+                                <td class="fw-bold">@o.DepositAmount.ToString("N0") đ</td>
+                                <td>
+                                    <span class="badge @(o.PaymentStatus == "Paid" ? "bg-success" : "bg-warning text-dark")">@o.PaymentStatus</span>
+                                </td>
+                                <td><span class="badge bg-dark">@o.OrderStatus</span></td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <a asp-action="Success" asp-route-orderCode="@o.OrderCode" class="btn btn-sm btn-outline-dark">Chi tiết</a>
+                                        <a asp-action="Contract" asp-route-orderCode="@o.OrderCode" class="btn btn-sm btn-dark">
+                                            <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Hợp đồng PDF
+                                        </a>
+                                        @if (o.OrderType == "StripeDeposit" && o.PaymentStatus != "Paid")
+                                        {
+                                            <a asp-action="StripeCheckout" asp-route-orderCode="@o.OrderCode" class="btn btn-sm btn-danger">Thanh toán cọc</a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <!-- Lịch lái thử & Dịch vụ -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-compass-fill text-primary me-2"></i>Lịch Hẹn Lái Thử (@testDrives.Count)</h5>
+                @if (!testDrives.Any())
+                {
+                    <p class="text-muted small mb-0">Chưa có lịch hẹn lái thử nào.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var td in testDrives)
+                        {
+                            <div class="list-group-item px-0">
+                                <div class="d-flex justify-content-between">
+                                    <strong class="text-primary">@td.BookingCode - @(td.Car?.Name)</strong>
+                                    <span class="badge bg-success">@td.Status</span>
+                                </div>
+                                <div class="small text-secondary">Ngày: @td.PreferredDate.ToString("dd/MM/yyyy") (@td.PreferredTimeSlot)</div>
+                                <div class="small text-muted">@td.ShowroomLocation</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-tools text-success me-2"></i>Lịch Hẹn Bảo Dưỡng Dịch Vụ 3S (@services.Count)</h5>
+                @if (!services.Any())
+                {
+                    <p class="text-muted small mb-0">Chưa có lịch hẹn dịch vụ bảo dưỡng nào.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var sv in services)
+                        {
+                            <div class="list-group-item px-0">
+                                <div class="d-flex justify-content-between">
+                                    <strong class="text-success">@sv.ServiceCode - @sv.CarModel (@sv.LicensePlate)</strong>
+                                    <span class="badge bg-dark">@sv.Status</span>
+                                </div>
+                                <div class="small text-secondary">@sv.ServiceType • Ngày: @sv.AppointmentDate.ToString("dd/MM/yyyy") (@sv.AppointmentTimeSlot)</div>
+                                <div class="small text-muted">@sv.ShowroomLocation</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+

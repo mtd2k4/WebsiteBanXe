@@ -1,0 +1,114 @@
+@model List<WebsiteBanXe.Models.TestDriveBooking>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Lịch Đăng Ký Lái Thử Trải Nghiệm";
+    string currentStatus = ViewBag.Status as string ?? "";
+}
+
+<!-- THANH LỌC TRẠNG THÁI LỊCH LÁI THỬ -->
+<div class="admin-surface-card p-3 p-lg-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-secondary me-1"><i class="bi bi-funnel-fill me-1"></i>Lọc trạng thái:</span>
+        <a asp-action="TestDrives" class="admin-filter-pill @(string.IsNullOrEmpty(currentStatus) ? "active" : "")">
+            Tất cả (@Model.Count)
+        </a>
+        <a asp-action="TestDrives" asp-route-status="Pending" class="admin-filter-pill @(currentStatus == "Pending" ? "active" : "")">
+            Chờ duyệt (Pending)
+        </a>
+        <a asp-action="TestDrives" asp-route-status="Confirmed" class="admin-filter-pill @(currentStatus == "Confirmed" ? "active" : "")">
+            Đã xác nhận (Confirmed)
+        </a>
+        <a asp-action="TestDrives" asp-route-status="Completed" class="admin-filter-pill @(currentStatus == "Completed" ? "active" : "")">
+            Đã lái thử (Completed)
+        </a>
+        <a asp-action="TestDrives" asp-route-status="Cancelled" class="admin-filter-pill @(currentStatus == "Cancelled" ? "active" : "")">
+            Đã hủy
+        </a>
+    </div>
+
+    <div class="input-group input-group-sm" style="width:250px;">
+        <span class="input-group-text bg-light"><i class="bi bi-search text-secondary"></i></span>
+        <input type="text" id="tdSearchInput" class="form-control" placeholder="Tìm tên khách, SĐT, mẫu xe..." onkeyup="filterTdTable()" />
+    </div>
+</div>
+
+<!-- BẢNG DANH SÁCH LỊCH HẸN LÁI THỬ -->
+<div class="admin-surface-card p-4">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0 small" id="tdAdminTable">
+            <thead>
+                <tr>
+                    <th>Mã hẹn</th>
+                    <th>Thông tin khách hàng</th>
+                    <th>Mẫu xe đăng ký</th>
+                    <th>Thời gian & Địa điểm Showroom</th>
+                    <th>Ghi chú yêu cầu</th>
+                    <th style="min-width:255px;">Xác nhận & Phân công xe Demo</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-extrabold text-primary fs-6">@item.BookingCode</div>
+                            <span class="text-muted" style="font-size:0.72rem;">Đặt lúc: @item.CreatedAt.ToString("dd/MM HH:mm")</span>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark fs-6">@item.CustomerName</div>
+                            <div class="fw-semibold text-primary"><i class="bi bi-telephone-fill me-1"></i>@item.CustomerPhone</div>
+                            <div class="text-muted">@item.CustomerEmail</div>
+                            <span class="badge bg-light text-dark border mt-1">
+                                <i class="bi bi-card-heading me-1"></i>GPLX: @(string.IsNullOrEmpty(item.DriverLicenseNumber) ? "Chưa bổ sung" : item.DriverLicenseNumber)
+                            </span>
+                        </td>
+                        <td>
+                            <div class="fw-extrabold text-danger fs-6">@(item.Car?.Name)</div>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary">@(item.Car?.Brand)</span>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">
+                                <i class="bi bi-calendar2-check text-danger me-1"></i>@item.PreferredDate.ToString("dd/MM/yyyy")
+                            </div>
+                            <div class="badge bg-warning bg-opacity-20 text-dark my-1">@item.PreferredTimeSlot</div>
+                            <div class="text-muted" style="font-size:0.75rem;"><i class="bi bi-geo-alt-fill text-danger me-1"></i>@item.ShowroomLocation</div>
+                        </td>
+                        <td style="max-width:220px;">
+                            <div class="text-secondary">@(string.IsNullOrEmpty(item.Note) ? "Không có ghi chú thêm" : item.Note)</div>
+                        </td>
+                        <td>
+                            <form asp-action="UpdateTestDrive" method="post" class="swal-loading-form bg-light p-2 rounded-3 border"
+                                  data-loading-title="Đang cập nhật lịch lái thử..."
+                                  data-loading-text="Đang lưu phân công xe demo và trạng thái lịch hẹn...">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <select name="status" class="form-select form-select-sm fw-bold mb-1">
+                                    <option value="Pending" selected="@(item.Status == "Pending")">Pending (Chờ duyệt)</option>
+                                    <option value="Confirmed" selected="@(item.Status == "Confirmed")">Confirmed (Đã xác nhận)</option>
+                                    <option value="Completed" selected="@(item.Status == "Completed")">Completed (Đã hoàn thành)</option>
+                                    <option value="Cancelled" selected="@(item.Status == "Cancelled")">Cancelled (Đã hủy)</option>
+                                </select>
+                                <input type="text" name="adminNote" value="@item.AdminNote" class="form-control form-control-sm mb-1" placeholder="Ghi chú biển số xe demo & Chuyên viên..." />
+                                <button type="submit" class="btn btn-sm btn-primary rounded-pill w-100 fw-bold">
+                                    <i class="bi bi-check2-circle me-1"></i>Cập Nhật Lịch Hẹn
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_AdminPagination", ViewBag.Pagination as WebsiteBanXe.Models.AdminPaginationViewModel)
+</div>
+
+@section Scripts {
+    <script>
+        function filterTdTable() {
+            const q = (document.getElementById('tdSearchInput')?.value || '').toLowerCase();
+            document.querySelectorAll('#tdAdminTable tbody tr').forEach(r => {
+                r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none';
+            });
+        }
+    </script>
+}

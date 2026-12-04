@@ -1,0 +1,342 @@
+@using System.Text.Json
+@model WebsiteBanXe.Models.TestDriveBooking
+@{
+    ViewData["Title"] = "Đăng Ký Lái Thử & Trải Nghiệm Thực Tế";
+    var cars = ViewBag.Cars as List<WebsiteBanXe.Models.Car> ?? new();
+    var selectedCar = cars.FirstOrDefault(c => c.Id == Model.CarId) ?? cars.FirstOrDefault();
+
+    string GetBrandLogo(string brand)
+    {
+        return (brand?.ToLowerInvariant() ?? "") switch
+        {
+            var b when b.Contains("vinfast") => "/images/brands/vinfast.png",
+            var b when b.Contains("mercedes") => "/images/brands/mercedes-benz.png",
+            var b when b.Contains("bmw") => "/images/brands/bmw.png",
+            var b when b.Contains("toyota") => "/images/brands/toyota.png",
+            var b when b.Contains("mazda") => "/images/brands/mazda.png",
+            var b when b.Contains("hyundai") => "/images/brands/hyundai.png",
+            var b when b.Contains("ford") => "/images/brands/ford.png",
+            var b when b.Contains("kia") => "/images/brands/kia.png",
+            var b when b.Contains("porsche") => "/images/brands/porsche.png",
+            _ => "/images/brands/vinfast.png"
+        };
+    }
+
+    var carJsonList = cars.Select(c => new
+    {
+        id = c.Id,
+        name = c.Name,
+        brand = c.Brand,
+        logo = GetBrandLogo(c.Brand),
+        year = c.Year,
+        seats = c.Seats,
+        fuelType = c.FuelType,
+        transmission = c.Transmission,
+        horsePower = c.HorsePower,
+        engine = c.Engine,
+        effectivePrice = c.EffectivePrice,
+        thumbnailUrl = c.ThumbnailUrl
+    }).ToList();
+
+    var timeSlots = new[]
+    {
+        ("08:30 - 10:00 (Buổi sáng)", "08:30 - 10:00", "Khung giờ sáng sớm"),
+        ("10:00 - 11:30 (Buổi sáng)", "10:00 - 11:30", "Khung giờ giữa sáng"),
+        ("14:00 - 15:30 (Buổi chiều)", "14:00 - 15:30", "Khung giờ đầu chiều"),
+        ("15:30 - 17:00 (Buổi chiều)", "15:30 - 17:00", "Khung giờ cuối chiều")
+    };
+}
+
+<style>
+    .td-hero {
+        background: linear-gradient(135deg, #090d16 0%, #0f172a 60%, #7f1d1d 100%);
+        color: #ffffff;
+        padding: 2.75rem 0;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .td-slot-card {
+        border: 1.5px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 0.65rem 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: center;
+        height: 100%;
+    }
+
+    .td-slot-card:hover {
+        border-color: #cbd5e1;
+        background: #ffffff;
+    }
+
+    .td-slot-card.active {
+        border-color: #dc2626;
+        background: #fef2f2;
+        color: #dc2626;
+        box-shadow: 0 4px 14px rgba(220, 38, 38, 0.12);
+    }
+
+    .td-preview-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+</style>
+
+<!-- Hero Header -->
+<section class="td-hero">
+    <div class="container">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-danger px-3 py-1 rounded-pill fw-semibold small mb-2">
+                    <i class="bi bi-compass-fill me-1"></i>TRẢI NGHIỆM CẦM LÁI THỰC TẾ 100% MIỄN PHÍ
+                </span>
+                <h1 class="h2 fw-bold mb-1">Đăng Ký Lái Thử Xe Tại Showroom Hoặc Tận Nhà</h1>
+                <p class="text-light opacity-75 small mb-0">
+                    Cảm nhận trực tiếp khả năng tăng tốc, độ cách âm, hệ thống treo và gói hỗ trợ lái thông minh ADAS cùng chuyên viên hướng dẫn 1:1.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <div class="d-inline-flex align-items-center gap-3 p-2 px-3 rounded-4 bg-white bg-opacity-10 border border-light border-opacity-10">
+                    <i class="bi bi-headset fs-3 text-warning"></i>
+                    <div class="text-start small">
+                        <div class="text-light opacity-75">Đặt lịch nhanh qua Hotline:</div>
+                        <div class="fw-bold fs-6 text-white">1900 6886 - 0988 224 802</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+    <div class="row g-4 align-items-start">
+        <!-- CỘT TRÁI: BIỂU MẪU ĐĂNG KÝ LÁI THỬ -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-lg-5">
+                <form asp-controller="TestDrives" asp-action="Create" method="post" class="swal-loading-form"
+                      data-loading-title="Đang xác nhận lịch lái thử..."
+                      data-loading-text="Hệ thống đang giữ lịch xe Demo tại Showroom và gửi Email xác nhận tự động...">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Bước 1 -->
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="badge bg-danger rounded-circle p-2 px-3 fs-6">1</span>
+                        <h5 class="fw-bold mb-0">Chọn Mẫu Xe & Thời Gian Trải Nghiệm</h5>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold small text-uppercase text-muted">Mẫu xe muốn đăng ký lái thử *</label>
+                        <select asp-for="CarId" id="selTestDriveCar" class="form-select form-select-lg fw-bold" onchange="onTestDriveCarChange()">
+                            @foreach (var car in cars)
+                            {
+                                <option value="@car.Id" selected="@(car.Id == Model.CarId)">
+                                    [@car.Brand] @car.Name — @car.EffectivePrice.ToString("N0") VNĐ
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">Ngày mong muốn lái thử *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-calendar-event text-danger"></i></span>
+                                <input asp-for="PreferredDate" type="date" class="form-control fw-semibold" required />
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold">Địa điểm trải nghiệm *</label>
+                            <select asp-for="ShowroomLocation" class="form-select">
+                                <option value="Showroom AutoPro Việt Trì - Số 168 Đại lộ Hùng Vương, Phú Thọ">Showroom AutoPro Việt Trì - 168 Đại lộ Hùng Vương</option>
+                                <option value="Showroom AutoPro Hà Nội - Phạm Hùng, Nam Từ Liêm, Hà Nội">Showroom AutoPro Hà Nội - Phạm Hùng, Nam Từ Liêm</option>
+                                <option value="Showroom AutoPro TP.HCM - Phú Mỹ Hưng, Quận 7, TP.HCM">Showroom AutoPro TP.HCM - Phú Mỹ Hưng, Quận 7</option>
+                                <option value="Yêu cầu mang xe lái thử tận nhà (Trong bán kính 15km)">Mang xe lái thử tận nhà (Trong bán kính 15km)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Chọn khung giờ trực quan -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Chọn khung giờ lái thử *</label>
+                        <input type="hidden" asp-for="PreferredTimeSlot" id="hidTimeSlot" />
+                        <div class="row g-2">
+                            @foreach (var slot in timeSlots)
+                            {
+                                <div class="col-6 col-md-3">
+                                    <div class="td-slot-card @(Model.PreferredTimeSlot == slot.Item1 ? "active" : "")"
+                                         onclick="selectTimeSlot('@slot.Item1', this)">
+                                        <div class="fw-bold small"><i class="bi bi-clock me-1"></i>@slot.Item2</div>
+                                        <div class="text-muted" style="font-size:0.72rem;">@slot.Item3</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <!-- Bước 2 -->
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="badge bg-dark rounded-circle p-2 px-3 fs-6">2</span>
+                        <h5 class="fw-bold mb-0">Thông Tin Người Đăng Ký Cầm Lái</h5>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Họ và tên khách hàng *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                <input asp-for="CustomerName" class="form-control" placeholder="Nguyễn Đức Hùng..." required />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Số điện thoại liên hệ *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-telephone"></i></span>
+                                <input asp-for="CustomerPhone" class="form-control" placeholder="0988xxxxxx" required />
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold">Địa chỉ Email nhận phiếu hẹn *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                <input asp-for="CustomerEmail" type="email" class="form-control" placeholder="khachhang@gmail.com" required />
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">Hạng / Số GPLX (B1/B2)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-card-checklist"></i></span>
+                                <input asp-for="DriverLicenseNumber" class="form-control" placeholder="Xuất trình tại Showroom" />
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Yêu cầu trải nghiệm cụ thể</label>
+                            <textarea asp-for="Note" rows="3" class="form-control" placeholder="VD: Muốn trải nghiệm khả năng cách âm cao tốc, tính năng tự động đỗ xe, đi cùng gia đình..."></textarea>
+                        </div>
+                        <div class="col-12 mt-4">
+                            <button type="submit" class="btn btn-auto-red btn-lg w-100 py-3 shadow-sm">
+                                <i class="bi bi-calendar2-check-fill me-2"></i>XÁC NHẬN ĐẶT LỊCH LÁI THỬ MIỄN PHÍ
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: PREVIEW XE DEMO & QUY TRÌNH LÁI THỬ VIP -->
+        <div class="col-lg-5">
+            <div class="sticky-sidebar">
+                @if (selectedCar != null)
+                {
+                    <div class="td-preview-card mb-4">
+                        <div class="p-3 px-4 bg-dark text-white d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-warning fw-bold text-uppercase">Xe Demo Trải Nghiệm</div>
+                                <h6 class="fw-bold mb-0">Thông Tin Mẫu Xe Đã Chọn</h6>
+                            </div>
+                            <div class="bg-white rounded-3 px-2 py-1">
+                                <img id="tdBrandLogo" src="@GetBrandLogo(selectedCar.Brand)" alt="@selectedCar.Brand" style="height:20px;max-width:60px;object-fit:contain;" />
+                            </div>
+                        </div>
+
+                        <div class="position-relative" style="height: 210px;">
+                            <img id="tdCarImg" src="@selectedCar.ThumbnailUrl" alt="@selectedCar.Name" class="w-100 h-100" style="object-fit: cover;" />
+                            <span id="tdFuelBadge" class="position-absolute top-0 start-0 m-3 badge bg-danger px-3 py-2">@selectedCar.FuelType</span>
+                        </div>
+
+                        <div class="p-4">
+                            <h5 class="fw-bold mb-1" id="tdCarName">@selectedCar.Name</h5>
+                            <div class="text-danger fw-bold fs-5 mb-3" id="tdCarPrice">@selectedCar.EffectivePrice.ToString("N0") VNĐ</div>
+
+                            <div class="row g-2 small mb-3">
+                                <div class="col-6">
+                                    <div class="p-2 rounded-3 bg-light border">
+                                        <div class="text-muted">Công suất cực đại</div>
+                                        <div class="fw-bold text-dark" id="tdCarHp">@selectedCar.HorsePower</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 rounded-3 bg-light border">
+                                        <div class="text-muted">Hộp số vận hành</div>
+                                        <div class="fw-bold text-dark text-truncate" id="tdCarTrans">@selectedCar.Transmission</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <a id="tdLinkDetail" href="/Cars/Details/@selectedCar.Id" class="btn btn-outline-dark btn-sm flex-grow-1">
+                                    <i class="bi bi-info-circle me-1"></i>Xem thông số xe
+                                </a>
+                                <a id="tdLinkCost" href="/Home/CostEstimator?carId=@selectedCar.Id" class="btn btn-outline-danger btn-sm flex-grow-1">
+                                    <i class="bi bi-calculator me-1"></i>Dự toán lăn bánh
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Quy trình lái thử 3 bước -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-dark text-white">
+                    <h6 class="fw-bold text-warning mb-3"><i class="bi bi-stars me-2"></i>Đặc Quyền Khi Đăng Ký Lái Thử Tại AutoPro</h6>
+                    <div class="d-flex flex-column gap-3 small">
+                        <div class="d-flex gap-3">
+                            <span class="badge bg-danger rounded-3 p-2 px-3 align-self-start">01</span>
+                            <div>
+                                <div class="fw-bold">Xe Demo Đời Mới 2026 Có Bảo Hiểm Toàn Diện</div>
+                                <div class="text-secondary">100% xe lái thử đều được trang bị bảo hiểm vật chất 2 chiều giúp quý khách hoàn toàn an tâm.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <span class="badge bg-danger rounded-3 p-2 px-3 align-self-start">02</span>
+                            <div>
+                                <div class="fw-bold">Chuyên Viên Sản Phẩm Đồng Hành 1:1</div>
+                                <div class="text-secondary">Hướng dẫn chi tiết tính năng an toàn ADAS, lẫy chuyển số thể thao và các chế độ địa hình.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <span class="badge bg-danger rounded-3 p-2 px-3 align-self-start">03</span>
+                            <div>
+                                <div class="fw-bold">Quà Tặng & Voucher Ưu Đãi Mua Xe</div>
+                                <div class="text-secondary">Nhận ngay voucher giảm giá phụ kiện chính hãng trị giá 10.000.000đ khi tham gia lái thử.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const tdCars = @Html.Raw(JsonSerializer.Serialize(carJsonList));
+
+        function selectTimeSlot(slotVal, el) {
+            document.getElementById('hidTimeSlot').value = slotVal;
+            document.querySelectorAll('.td-slot-card').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function onTestDriveCarChange() {
+            const carId = parseInt(document.getElementById('selTestDriveCar').value);
+            const car = tdCars.find(c => c.id === carId);
+            if (!car) return;
+
+            document.getElementById('tdBrandLogo').src = car.logo;
+            document.getElementById('tdCarImg').src = car.thumbnailUrl;
+            document.getElementById('tdFuelBadge').innerText = car.fuelType;
+            document.getElementById('tdCarName').innerText = car.name;
+            document.getElementById('tdCarPrice').innerText = Math.round(car.effectivePrice).toLocaleString('vi-VN') + ' VNĐ';
+            document.getElementById('tdCarHp').innerText = car.horsePower;
+            document.getElementById('tdCarTrans').innerText = car.transmission;
+            document.getElementById('tdLinkDetail').href = '/Cars/Details/' + car.id;
+            document.getElementById('tdLinkCost').href = '/Home/CostEstimator?carId=' + car.id;
+        }
+    </script>
+}

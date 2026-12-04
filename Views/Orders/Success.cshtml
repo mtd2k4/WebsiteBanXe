@@ -1,0 +1,139 @@
+@model WebsiteBanXe.Models.CarOrder
+@{
+    ViewData["Title"] = $"Xác Nhận Đơn Đặt Xe #{Model.OrderCode}";
+    var emailLog = ViewBag.EmailLog as WebsiteBanXe.Models.EmailLog;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            @if (TempData["WebhookSuccess"] != null)
+            {
+                <div class="alert alert-success border-0 shadow-sm rounded-4 p-3 mb-4 d-flex align-items-center">
+                    <i class="bi bi-lightning-charge-fill fs-3 me-3 text-success"></i>
+                    <div>
+                        <div class="fw-bold">Sự kiện Stripe Webhook đã xử lý thành công!</div>
+                        <div class="small">@TempData["WebhookSuccess"]</div>
+                    </div>
+                </div>
+            }
+
+            <div class="card border-0 shadow rounded-4 p-4 p-lg-5 mb-4">
+                <div class="text-center mb-4">
+                    <span class="bg-success bg-opacity-10 text-success rounded-circle p-3 d-inline-flex mb-3">
+                        <i class="bi bi-patch-check-fill display-4"></i>
+                    </span>
+                    <h2 class="fw-bold mb-1">
+                        @(Model.OrderType == "StripeDeposit" && Model.PaymentStatus == "Paid"
+                            ? "Đặt Cọc Xe Trực Tuyến Thành Công!"
+                            : "Tiếp Nhận Yêu Cầu Đặt Xe & Tư Vấn Thành Công!")
+                    </h2>
+                    <p class="text-secondary mb-0">
+                        Mã đơn hàng: <strong class="text-danger fs-5">@Model.OrderCode</strong> • Ngày tạo: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                    </p>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="small text-muted">Loại đơn hàng</div>
+                            <div class="fw-bold text-dark">
+                                @(Model.OrderType == "StripeDeposit" ? "Đặt cọc Stripe Checkout" : "Tư vấn giữ chỗ (Không cọc)")
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="small text-muted">Trạng thái đơn hàng</div>
+                            <span class="badge @(Model.OrderStatus == "DepositPaid" ? "bg-success" : "bg-primary") fs-6">
+                                @Model.OrderStatus
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="small text-muted">Trạng thái thanh toán cọc</div>
+                            <span class="badge @(Model.PaymentStatus == "Paid" ? "bg-success" : "bg-warning text-dark") fs-6">
+                                @Model.PaymentStatus (@Model.DepositAmount.ToString("N0") đ)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle mb-0">
+                        <tbody>
+                            <tr>
+                                <th class="bg-light w-35">Mẫu xe đặt mua</th>
+                                <td class="fw-bold text-danger fs-5">@(Model.Car?.Name)</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Màu ngoại thất / Nội thất</th>
+                                <td>@Model.SelectedColor / @Model.InteriorColor</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Khách hàng đứng tên</th>
+                                <td><strong>@Model.CustomerName</strong> - SĐT: @Model.CustomerPhone - Email: @Model.CustomerEmail</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Địa chỉ liên hệ</th>
+                                <td>@Model.CustomerAddress (@Model.RegistrationProvince)</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Giá xe ưu đãi / Lăn bánh dự kiến</th>
+                                <td><strong>@Model.CarPrice.ToString("N0") VNĐ</strong> (Lăn bánh tạm tính: @Model.EstimatedRollingPrice.ToString("N0") VNĐ)</td>
+                            </tr>
+                            @if (Model.OrderType == "StripeDeposit")
+                            {
+                                <tr>
+                                    <th class="bg-light">Thông tin giao dịch Stripe</th>
+                                    <td>
+                                        <div>Số tiền cọc: <strong class="text-success">@Model.DepositAmount.ToString("N0") VNĐ</strong></div>
+                                        @if (!string.IsNullOrEmpty(Model.StripePaymentIntentId))
+                                        {
+                                            <div class="small text-muted">PaymentIntent ID: <code>@Model.StripePaymentIntentId</code> • Webhook lúc: @(Model.StripeWebhookReceivedAt?.ToString("dd/MM/yyyy HH:mm:ss"))</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="mt-2">
+                                                <a asp-action="StripeCheckout" asp-route-orderCode="@Model.OrderCode" class="btn btn-sm btn-primary">
+                                                    Thanh toán đặt cọc ngay qua Stripe Checkout
+                                                </a>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-center gap-3">
+                    <a asp-controller="Cars" asp-action="Index" class="btn btn-outline-dark">
+                        <i class="bi bi-car-front me-1"></i>Khám phá thêm xe khác
+                    </a>
+                    <a asp-controller="Orders" asp-action="Contract" asp-route-orderCode="@Model.OrderCode" class="btn btn-dark fw-bold px-4">
+                        <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Xem &amp; In Hợp Đồng Đặt Cọc (PDF)
+                    </a>
+                    <a asp-controller="Orders" asp-action="Track" asp-route-keyword="@Model.OrderCode" class="btn btn-auto-red">
+                        <i class="bi bi-search me-1"></i>Theo dõi tiến độ đơn hàng
+                    </a>
+                </div>
+            </div>
+
+            @if (emailLog != null)
+            {
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-envelope-paper-heart-fill text-danger me-2"></i>Email Xác Nhận Tự Động Đã Gửi Tới @emailLog.ToEmail</h6>
+                        <span class="badge bg-success">@emailLog.StatusMessage</span>
+                    </div>
+                    <div class="border rounded-3 p-3 bg-light">
+                        @Html.Raw(emailLog.BodyHtml)
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+

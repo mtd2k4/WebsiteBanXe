@@ -1,0 +1,257 @@
+@model WebsiteBanXe.Models.CarOrder
+@{
+    ViewData["Title"] = $"Stripe Checkout - Thanh Toán Đặt Cọc Đơn #{Model.OrderCode}";
+    var stripeCfg = ViewBag.StripeConfig as WebsiteBanXe.Services.StripeKeysConfig;
+    bool isLiveStripeReady = stripeCfg?.IsLiveApiConfigured ?? false;
+    string pubKey = stripeCfg?.PublishableKey ?? (ViewBag.StripePublishableKey as string ?? "pk_test_...");
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-xl-10">
+            <!-- Thanh trạng thái kết nối Stripe.net SDK -->
+            <div class="card border-0 shadow-sm rounded-4 p-3 px-4 mb-4 bg-white d-flex flex-row flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 p-2 px-3 @(isLiveStripeReady ? "bg-success bg-opacity-10 text-success" : "bg-primary bg-opacity-10 text-primary") fw-extrabold">
+                        <i class="bi bi-stripe fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-extrabold text-dark">Tích Hợp Stripe.net SDK v53.1</span>
+                            @if (isLiveStripeReady)
+                            {
+                                <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle-fill me-1"></i>Đã kết nối API Key thật (checkout.stripe.com)</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark rounded-pill"><i class="bi bi-lightning-charge-fill me-1"></i>Chế độ Sandbox Tích hợp & Sẵn sàng nhận API Key</span>
+                            }
+                        </div>
+                        <div class="small text-muted">
+                            Publishable Key: <code>@(pubKey.Length > 24 ? pubKey[..24] + "..." : pubKey)</code> • Webhook: <code>POST /api/stripe/webhook</code>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#stripeKeyConfigModal">
+                    <i class="bi bi-key-fill text-danger me-1"></i>Cấu Hình Khóa API Stripe (pk_test / sk_test)
+                </button>
+            </div>
+
+            <div class="stripe-card overflow-hidden">
+                <div class="row g-0">
+                    <!-- Cột Trái: Thông tin đơn hàng trên Stripe Checkout -->
+                    <div class="col-lg-6 p-4 p-lg-5 text-white" style="background: linear-gradient(155deg, #0f172a 0%, #1e1b4b 100%);">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <span class="badge bg-primary px-3 py-2 rounded-pill">
+                                <i class="bi bi-shield-lock-fill me-1"></i>STRIPE CHECKOUT SECURE
+                            </span>
+                            <span class="small text-secondary font-monospace">Session: @(Model.StripeSessionId != null && Model.StripeSessionId.Length > 18 ? Model.StripeSessionId[..18] + "..." : Model.StripeSessionId)</span>
+                        </div>
+
+                        <div class="small text-uppercase text-info fw-bold mb-1">Thanh toán tiền đặt cọc giữ xe</div>
+                        <div class="display-5 fw-bold mb-4">@Model.DepositAmount.ToString("N0") VNĐ</div>
+
+                        @if (Model.Car != null)
+                        {
+                            <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-light border-opacity-10 mb-4">
+                                <div class="d-flex gap-3 align-items-center">
+                                    <img src="@Model.Car.ThumbnailUrl" alt="@Model.Car.Name" class="rounded-3" style="width:110px;height:75px;object-fit:cover;" />
+                                    <div>
+                                        <div class="fw-bold fs-6">@Model.Car.Name</div>
+                                        <div class="small text-light opacity-75">Màu: @Model.SelectedColor / @Model.InteriorColor</div>
+                                        <div class="small text-warning fw-semibold">Giá xe: @Model.CarPrice.ToString("N0") VNĐ</div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <ul class="list-unstyled small d-flex flex-column gap-2 text-light opacity-75 mb-4">
+                            <li class="d-flex justify-content-between border-bottom border-secondary border-opacity-25 pb-2">
+                                <span>Mã đơn đặt xe:</span>
+                                <strong class="text-white">@Model.OrderCode</strong>
+                            </li>
+                            <li class="d-flex justify-content-between border-bottom border-secondary border-opacity-25 pb-2">
+                                <span>Khách hàng đứng tên:</span>
+                                <strong class="text-white">@Model.CustomerName (@Model.CustomerPhone)</strong>
+                            </li>
+                            <li class="d-flex justify-content-between border-bottom border-secondary border-opacity-25 pb-2">
+                                <span>Email nhận biên nhận:</span>
+                                <strong class="text-white">@Model.CustomerEmail</strong>
+                            </li>
+                            <li class="d-flex justify-content-between pb-1">
+                                <span>Webhook Endpoint:</span>
+                                <code class="text-info">POST /api/stripe/webhook</code>
+                            </li>
+                        </ul>
+
+                        <div class="p-3 rounded-3 bg-success bg-opacity-10 border border-success border-opacity-25 small">
+                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>
+                            <strong>Cơ chế hoạt động:</strong> Ngay khi xác nhận thanh toán, Stripe gửi sự kiện <code>checkout.session.completed</code> tới Webhook để tự động chuyển trạng thái đơn sang <strong>DepositPaid (Đã đặt cọc)</strong> và gửi Email SMTP.
+                        </div>
+                    </div>
+
+                    <!-- Cột Phải: Lựa chọn Cổng Stripe Hosted (Thật) hoặc Cổng Thẻ Test Tích Hợp -->
+                    <div class="col-lg-6 p-4 p-lg-5 bg-white">
+                        <!-- Khối 1: Chuyển hướng sang cổng Stripe Hosted Checkout (checkout.stripe.com) -->
+                        <div class="p-3 rounded-4 border @(isLiveStripeReady ? "border-primary bg-primary bg-opacity-10" : "bg-light") mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-extrabold text-dark small">
+                                    <i class="bi bi-globe2 text-primary me-1"></i>CÁCH 1: CỔNG STRIPE HOSTED (CHECKOUT.STRIPE.COM)
+                                </span>
+                                @if (isLiveStripeReady)
+                                {
+                                    <span class="badge bg-success">Sẵn sàng</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Cần nhập sk_test_...</span>
+                                }
+                            </div>
+                            <p class="small text-secondary mb-3">
+                                Khởi tạo phiên thanh toán trực tiếp trên máy chủ quốc tế <code>checkout.stripe.com</code> bằng thư viện <strong>Stripe.net SDK</strong>.
+                            </p>
+                            @if (isLiveStripeReady)
+                            {
+                                <form asp-controller="Orders" asp-action="LaunchStripeHostedCheckout" method="post" class="swal-loading-form"
+                                      data-loading-title="Đang khởi tạo phiên Stripe Hosted Checkout..."
+                                      data-loading-text="Đang kết nối tới máy chủ Stripe API và chuyển hướng tới checkout.stripe.com...">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="orderCode" value="@Model.OrderCode" />
+                                    <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold py-2 shadow-sm">
+                                        <i class="bi bi-box-arrow-up-right me-1"></i>Thanh Toán Trên Cổng Stripe.com (@Model.DepositAmount.ToString("N0") đ)
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-outline-primary btn-sm w-100 rounded-pill fw-bold"
+                                        data-bs-toggle="modal" data-bs-target="#stripeKeyConfigModal">
+                                    <i class="bi bi-key-fill me-1"></i>Nhập Khóa Stripe API (sk_test_...) Để Mở Cổng Stripe.com
+                                </button>
+                            }
+                        </div>
+
+                        <!-- Khối 2: Thanh toán trực tiếp bằng Thẻ Test chuẩn của Stripe ngay trên trang -->
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-extrabold mb-0">CÁCH 2: Thanh Toán Thẻ Test Nhanh</h5>
+                            <span class="badge bg-warning text-dark">SANDBOX INSTANT</span>
+                        </div>
+
+                        <form asp-controller="Orders" asp-action="CompleteStripeCheckout" method="post" class="swal-loading-form"
+                              data-loading-title="Đang xác thực thanh toán Stripe Checkout..."
+                              data-loading-text="Đang xử lý sự kiện Webhook checkout.session.completed và gửi Email biên nhận SMTP...">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderCode" value="@Model.OrderCode" />
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Email nhận hóa đơn điện tử Stripe</label>
+                                <input type="email" class="form-control bg-light" value="@Model.CustomerEmail" readonly />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Số thẻ quốc tế (Thẻ Test chuẩn của Stripe)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="bi bi-credit-card-2-front-fill text-primary"></i></span>
+                                    <input type="text" class="form-control font-monospace fw-bold" value="4242 •••• •••• 4242" required />
+                                    <span class="input-group-text bg-white small fw-bold text-primary">VISA</span>
+                                </div>
+                                <div class="form-text small text-success">
+                                    <i class="bi bi-check-circle me-1"></i>Đã điền sẵn thẻ kiểm thử Stripe (4242 4242 4242 4242).
+                                </div>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold">Ngày hết hạn (MM/YY)</label>
+                                    <input type="text" class="form-control font-monospace" value="12 / 28" required />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold">Mã bảo mật CVC</label>
+                                    <input type="text" class="form-control font-monospace" value="424" required />
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label small fw-bold">Tên in trên thẻ</label>
+                                <input type="text" name="cardHolderName" class="form-control text-uppercase" value="@Model.CustomerName" required />
+                            </div>
+
+                            <button type="submit" class="stripe-btn w-100 fs-6 mb-3 shadow">
+                                <i class="bi bi-lock-fill me-2"></i>Xác Nhận Thanh Toán Đặt Cọc @Model.DepositAmount.ToString("N0") VNĐ
+                            </button>
+
+                            <div class="text-center">
+                                <a asp-action="Success" asp-route-orderCode="@Model.OrderCode" class="small text-muted text-decoration-none">
+                                    Tạm hoãn thanh toán & Xem chi tiết đơn hàng
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CẤU HÌNH NHANH KHÓA API STRIPE (PK_TEST & SK_TEST) -->
+<div class="modal fade" id="stripeKeyConfigModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header bg-dark text-white rounded-top-4">
+                <div>
+                    <span class="badge bg-primary mb-1"><i class="bi bi-stripe me-1"></i>STRIPE DEVELOPER API KEYS</span>
+                    <h5 class="modal-title fw-extrabold mb-0">Cấu Hình Kết Nối Cổng Thanh Toán Stripe</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-controller="Orders" asp-action="SaveStripeApiConfig" method="post" class="swal-loading-form"
+                  data-loading-title="Đang lưu khóa API Stripe..."
+                  data-loading-text="Hệ thống đang cập nhật khóa kết nối Stripe vào cơ sở dữ liệu...">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="orderCode" value="@Model.OrderCode" />
+                <div class="modal-body p-4">
+                    <div class="p-3 rounded-3 bg-light border small mb-3">
+                        <div class="fw-bold text-dark mb-1"><i class="bi bi-info-circle-fill text-primary me-1"></i>Hướng dẫn lấy mã API Key từ Stripe Dashboard:</div>
+                        <ol class="mb-0 ps-3 text-secondary">
+                            <li>Đăng nhập vào <a href="https://dashboard.stripe.com/test/apikeys" target="_blank" class="fw-bold">https://dashboard.stripe.com/test/apikeys</a> (Chế độ Test Mode).</li>
+                            <li>Sao chép <strong>Publishable key</strong> (bắt đầu bằng <code>pk_test_...</code>) và <strong>Secret key</strong> (bắt đầu bằng <code>sk_test_...</code>).</li>
+                            <li>Dán vào 2 ô bên dưới và nhấn <strong>Lưu & Mở Cổng Stripe.com</strong>.</li>
+                        </ol>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">1. Stripe Publishable Key (<code>pk_test_...</code>) <span class="text-danger">*</span></label>
+                        <input type="text" name="publishableKey" value="@(stripeCfg?.PublishableKey)" class="form-control font-monospace small" placeholder="pk_test_51..." required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">2. Stripe Secret Key (<code>sk_test_...</code>) <span class="text-danger">*</span></label>
+                        <input type="text" name="secretKey" value="@(stripeCfg?.SecretKey)" class="form-control font-monospace small" placeholder="sk_test_51..." required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">3. Stripe Webhook Signing Secret (<code>whsec_...</code> - Tùy chọn khi dùng Stripe CLI)</label>
+                        <input type="text" name="webhookSecret" value="@(stripeCfg?.WebhookSecret)" class="form-control font-monospace small" placeholder="whsec_..." />
+                        <div class="form-text small">
+                            Nếu dùng Stripe CLI: chạy lệnh <code>stripe listen --forward-to http://localhost:5156/api/stripe/webhook</code>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="redirectToStripeNow" value="true" id="redirectNowCheck" checked />
+                        <label class="form-check-label small fw-bold" for="redirectNowCheck">
+                            Chuyển hướng ngay sang trang thanh toán <code>checkout.stripe.com</code> sau khi lưu
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                        <i class="bi bi-cloud-check-fill me-1"></i>Lưu Cấu Hình Stripe API
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

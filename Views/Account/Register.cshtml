@@ -1,0 +1,87 @@
+@model WebsiteBanXe.Models.RegisterViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Đăng Ký Thành Viên Mới";
+}
+
+<div class="mb-4">
+    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-1 rounded-pill fw-bold small mb-2">
+        <i class="bi bi-person-plus-fill me-1"></i>THÀNH VIÊN AUTOPRO
+    </span>
+    <h2 class="fw-bold text-dark mb-1">Tạo Tài Khoản Khách Hàng</h2>
+    <p class="text-secondary small mb-0">
+        Đăng ký tài khoản miễn phí để đặt cọc xe trực tuyến, lưu lịch sử lái thử và nhận thông báo bảo dưỡng tự động.
+    </p>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger border-0 rounded-3 small py-2 mb-3">
+        @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+    </div>
+}
+
+<form asp-action="Register" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="row g-3">
+        <div class="col-12">
+            <label class="form-label small fw-bold text-dark">Họ và tên đầy đủ *</label>
+            <div class="auth-input-group">
+                <i class="bi bi-person-fill auth-input-icon"></i>
+                <input asp-for="FullName" class="auth-control" placeholder="VD: Nguyễn Đức Hùng" required />
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <label class="form-label small fw-bold text-dark">Địa chỉ Email *</label>
+            <div class="auth-input-group">
+                <i class="bi bi-envelope-fill auth-input-icon"></i>
+                <input asp-for="Email" type="email" class="auth-control" placeholder="khachhang@gmail.com" required />
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <label class="form-label small fw-bold text-dark">Số điện thoại *</label>
+            <div class="auth-input-group">
+                <i class="bi bi-telephone-fill auth-input-icon"></i>
+                <input asp-for="Phone" class="auth-control" placeholder="0988xxxxxx" required />
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label small fw-bold text-dark">Mật khẩu *</label>
+            <div class="auth-input-group">
+                <i class="bi bi-lock-fill auth-input-icon"></i>
+                <input asp-for="Password" id="txtRegPass" type="password" class="auth-control" placeholder="Tối thiểu 6 ký tự" required />
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label small fw-bold text-dark">Xác nhận mật khẩu *</label>
+            <div class="auth-input-group">
+                <i class="bi bi-shield-check auth-input-icon"></i>
+                <input asp-for="ConfirmPassword" type="password" class="auth-control" placeholder="Nhập lại mật khẩu" required />
+            </div>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label small fw-bold text-dark">Địa chỉ liên hệ / Giao xe</label>
+            <div class="auth-input-group">
+                <i class="bi bi-geo-alt-fill auth-input-icon"></i>
+                <input asp-for="Address" class="auth-control" placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố..." />
+            </div>
+        </div>
+
+        <div class="col-12 mt-4">
+            <button type="submit" class="btn-auth-submit">
+                <i class="bi bi-check2-circle me-2"></i>Hoàn Tất Đăng Ký Thành Viên
+            </button>
+        </div>
+    </div>
+</form>
+
+<div class="text-center mt-4 small text-secondary">
+    Bạn đã có tài khoản thành viên?
+    <a asp-action="Login" class="text-danger fw-bold text-decoration-none ms-1">Đăng nhập tại đây</a>
+</div>

@@ -1,0 +1,686 @@
+@using System.Text.Json
+@model WebsiteBanXe.Models.CostEstimatorViewModel
+@{
+    ViewData["Title"] = "Dự Toán Chi Phí Lăn Bánh & Tính Lãi Vay Trả Góp";
+
+    string GetBrandLogo(string brand)
+    {
+        return (brand?.ToLowerInvariant() ?? "") switch
+        {
+            var b when b.Contains("vinfast") => "/images/brands/vinfast.png",
+            var b when b.Contains("mercedes") => "/images/brands/mercedes-benz.png",
+            var b when b.Contains("bmw") => "/images/brands/bmw.png",
+            var b when b.Contains("toyota") => "/images/brands/toyota.png",
+            var b when b.Contains("mazda") => "/images/brands/mazda.png",
+            var b when b.Contains("hyundai") => "/images/brands/hyundai.png",
+            var b when b.Contains("ford") => "/images/brands/ford.png",
+            var b when b.Contains("kia") => "/images/brands/kia.png",
+            var b when b.Contains("porsche") => "/images/brands/porsche.png",
+            var b when b.Contains("lexus") => "/images/brands/lexus.png",
+            var b when b.Contains("honda") => "/images/brands/honda.png",
+            var b when b.Contains("audi") => "/images/brands/audi.png",
+            _ => "/images/brands/vinfast.png"
+        };
+    }
+
+    var carJsonList = Model.Cars.Select(c => new
+    {
+        id = c.Id,
+        name = c.Name,
+        brand = c.Brand,
+        logo = GetBrandLogo(c.Brand),
+        category = c.Category?.Name ?? "Ô tô chính hãng",
+        year = c.Year,
+        seats = c.Seats,
+        fuelType = c.FuelType,
+        transmission = c.Transmission,
+        horsePower = c.HorsePower,
+        engine = c.Engine,
+        listedPrice = c.Price,
+        effectivePrice = c.EffectivePrice,
+        depositAmount = c.DepositAmount,
+        thumbnailUrl = c.ThumbnailUrl,
+        isEv = c.FuelType.Contains("Điện", StringComparison.OrdinalIgnoreCase) || c.FuelType.Contains("EV", StringComparison.OrdinalIgnoreCase)
+    }).ToList();
+}
+
+<style>
+    .estimator-hero {
+        background: linear-gradient(135deg, #090d16 0%, #0f172a 60%, #1e293b 100%);
+        color: #ffffff;
+        padding: 2.5rem 0;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .est-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
+    }
+
+    .est-car-showcase {
+        background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+        color: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .province-pill-group {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+
+    .province-pill {
+        border: 1.5px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 0.65rem 0.5rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .province-pill:hover {
+        border-color: #cbd5e1;
+        background: #ffffff;
+    }
+
+    .province-pill.active {
+        border-color: #dc2626;
+        background: #fef2f2;
+        color: #dc2626;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.1);
+    }
+
+    .bank-preset-btn {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 0.45rem 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #334155;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .bank-preset-btn:hover,
+    .bank-preset-btn.active {
+        border-color: #2563eb;
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .term-pill {
+        border: 1.5px solid #e2e8f0;
+        background: #ffffff;
+        border-radius: 10px;
+        padding: 0.45rem 0.6rem;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #475569;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: center;
+    }
+
+    .term-pill.active {
+        background: #0f172a;
+        border-color: #0f172a;
+        color: #ffffff;
+    }
+
+    .rolling-total-banner {
+        background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+        color: #ffffff;
+        border-radius: 16px;
+        padding: 1.35rem 1.5rem;
+        box-shadow: 0 12px 28px rgba(220, 38, 38, 0.25);
+    }
+
+    .cost-bar-stack {
+        height: 12px;
+        border-radius: 999px;
+        overflow: hidden;
+        display: flex;
+        background: #e2e8f0;
+    }
+
+    .cost-line-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px dashed #e2e8f0;
+        font-size: 0.92rem;
+    }
+
+    .cost-line-item:last-child {
+        border-bottom: none;
+    }
+
+    .dot-legend {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+    }
+
+    .kpi-finance-box {
+        border-radius: 14px;
+        padding: 1rem 1.15rem;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        height: 100%;
+    }
+
+    @@media print {
+        header, footer, .no-print {
+            display: none !important;
+        }
+        .est-card {
+            box-shadow: none !important;
+            border: 1px solid #ccc !important;
+        }
+    }
+</style>
+
+<!-- Hero Header -->
+<section class="estimator-hero no-print">
+    <div class="container">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-danger px-3 py-1 rounded-pill fw-semibold small mb-2">
+                    <i class="bi bi-calculator-fill me-1"></i>CÔNG CỤ TÀI CHÍNH Ô TÔ TRỰC TUYẾN
+                </span>
+                <h1 class="h2 fw-bold mb-1">Dự Toán Chi Phí Lăn Bánh & Kế Hoạch Trả Góp Ngân Hàng</h1>
+                <p class="text-secondary small mb-0">
+                    Tính toán tự động theo thời gian thực lệ phí trước bạ (Xe điện EV 0%, Hà Nội 12%, Tỉnh 10%), phí biển số, bảo hiểm và bảng lịch trả góp dư nợ giảm dần.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
+                <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i>In phiếu báo giá
+                </button>
+                <button type="button" class="btn btn-danger btn-sm rounded-pill px-3" onclick="copyEstimateLink()">
+                    <i class="bi bi-link-45deg me-1"></i>Sao chép cấu hình
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-4">
+    <div class="row g-4 align-items-start">
+        <!-- CỘT TRÁI: CẤU HÌNH XE, KHU VỰC & VAY NGÂN HÀNG -->
+        <div class="col-lg-5">
+            <div class="est-card p-4 sticky-sidebar">
+                <!-- Bước 1: Chọn xe -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-bold text-dark mb-0">
+                        <i class="bi bi-car-front-fill text-danger me-1"></i>1. Chọn Mẫu Xe Ô Tô
+                    </label>
+                    <span class="badge bg-light text-secondary border" id="lblCarCategory">SUV / Sedan</span>
+                </div>
+
+                <select id="selCar" class="form-select form-select-lg fw-bold mb-3" onchange="onEstimatorChange()">
+                    @foreach (var car in Model.Cars)
+                    {
+                        <option value="@car.Id" selected="@(car.Id == Model.SelectedCarId)">
+                            [@car.Brand] @car.Name — @car.EffectivePrice.ToString("N0") đ
+                        </option>
+                    }
+                </select>
+
+                <!-- Thẻ Preview Mẫu Xe Đang Chọn -->
+                <div class="est-car-showcase mb-4">
+                    <div class="position-relative" style="height: 175px;">
+                        <img id="imgSelectedCar" src="@(Model.SelectedCar?.ThumbnailUrl)" alt="Selected Car" class="w-100 h-100" style="object-fit: cover;" />
+                        <div class="position-absolute top-0 start-0 m-2 d-flex gap-1">
+                            <span id="badgeFuel" class="badge bg-danger">@(Model.SelectedCar?.FuelType)</span>
+                            <span id="badgeEvFree" class="badge bg-success" style="display:none;"><i class="bi bi-lightning-charge-fill me-1"></i>0% Trước bạ</span>
+                        </div>
+                        <div class="position-absolute bottom-0 end-0 m-2 bg-white rounded-3 px-2 py-1 shadow-sm">
+                            <img id="imgBrandLogo" src="@GetBrandLogo(Model.SelectedCar?.Brand ?? "")" alt="Logo" style="height:22px;max-width:65px;object-fit:contain;" />
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <h6 class="fw-bold mb-1" id="lblCarName">@(Model.SelectedCar?.Name)</h6>
+                        <div class="small text-secondary mb-3" id="lblCarSpecs">
+                            @(Model.SelectedCar?.Engine) • @(Model.SelectedCar?.HorsePower)
+                        </div>
+                        <div class="d-flex gap-2 no-print">
+                            <a id="btnOrderCar" href="/Orders/Create?carId=@Model.SelectedCarId" class="btn btn-auto-red btn-sm flex-grow-1">
+                                <i class="bi bi-bag-check me-1"></i>Đặt mua / Đặt cọc
+                            </a>
+                            <a id="btnTestDriveCar" href="/TestDrives?carId=@Model.SelectedCarId" class="btn btn-outline-light btn-sm">
+                                <i class="bi bi-compass me-1"></i>Lái thử
+                            </a>
+                            <a id="btnCompareCar" href="/Cars/Compare?car1=@Model.SelectedCarId" class="btn btn-outline-secondary btn-sm text-light" title="So sánh xe này">
+                                <i class="bi bi-intersect"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bước 2: Khu vực đăng ký biển số -->
+                <label class="form-label fw-bold text-dark mb-2">
+                    <i class="bi bi-geo-alt-fill text-danger me-1"></i>2. Khu Vực Đăng Ký Biển Số
+                </label>
+                <div class="province-pill-group mb-3">
+                    <div class="province-pill @(Model.Province.Contains("Hà Nội") ? "active" : "")"
+                         data-province="Hà Nội" onclick="selectProvince('Hà Nội', this)">
+                        <div class="fw-bold small">Hà Nội</div>
+                        <div class="text-muted" style="font-size:0.72rem;">12% • Biển 20tr</div>
+                    </div>
+                    <div class="province-pill @(Model.Province.Contains("Hồ Chí Minh") ? "active" : "")"
+                         data-province="TP. Hồ Chí Minh" onclick="selectProvince('TP. Hồ Chí Minh', this)">
+                        <div class="fw-bold small">TP. HCM</div>
+                        <div class="text-muted" style="font-size:0.72rem;">10% • Biển 20tr</div>
+                    </div>
+                    <div class="province-pill @(!Model.Province.Contains("Hà Nội") && !Model.Province.Contains("Hồ Chí Minh") ? "active" : "")"
+                         data-province="Phú Thọ / Tỉnh khác" onclick="selectProvince('Phú Thọ / Tỉnh khác', this)">
+                        <div class="fw-bold small">Phú Thọ / Tỉnh</div>
+                        <div class="text-muted" style="font-size:0.72rem;">10% • Biển 1tr</div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center p-2 px-3 rounded-3 bg-light border mb-4">
+                    <label class="form-check-label small fw-semibold" for="chkBodyIns">
+                        <i class="bi bi-shield-check text-success me-1"></i>Bảo hiểm vật chất thân vỏ (1.4%/năm)
+                    </label>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="chkBodyIns" checked="@Model.IncludeBodyInsurance" onchange="onEstimatorChange()" />
+                    </div>
+                </div>
+
+                <hr class="my-3" />
+
+                <!-- Bước 3: Tham số trả góp ngân hàng -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-bold text-dark mb-0">
+                        <i class="bi bi-bank2 text-primary me-1"></i>3. Cấu Hình Vay Trả Góp Ngân Hàng
+                    </label>
+                </div>
+
+                <!-- Tỷ lệ vay -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-semibold text-secondary">Tỷ lệ vay trên giá xe:</span>
+                        <span class="badge bg-primary px-3 py-1" id="badgeLoanPct">@Model.LoanPercentage% (Trả trước @(100 - Model.LoanPercentage)%)</span>
+                    </div>
+                    <input type="range" class="form-range" id="rngLoanPct" min="10" max="85" step="5" value="@Model.LoanPercentage" oninput="onEstimatorChange()" />
+                    <div class="d-flex justify-content-between text-muted" style="font-size:0.72rem;">
+                        <span>Vay 10%</span>
+                        <span>50%</span>
+                        <span>Tối đa 85%</span>
+                    </div>
+                </div>
+
+                <!-- Thời hạn vay -->
+                <div class="mb-3">
+                    <label class="small fw-semibold text-secondary mb-2 d-block">Thời hạn vay (Năm):</label>
+                    <div class="row g-1" id="termPillGroup">
+                        @for (int y = 1; y <= 8; y++)
+                        {
+                            <div class="col-3">
+                                <div class="term-pill @(Model.LoanTermYears == y ? "active" : "")" data-years="@y" onclick="selectLoanTerm(@y, this)">
+                                    @y năm
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Chọn nhanh gói lãi suất ngân hàng -->
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-secondary">Lãi suất ưu đãi (%/năm):</span>
+                        <div class="input-group input-group-sm" style="width: 115px;">
+                            <input type="number" id="numInterestRate" step="0.1" min="1" max="20" value="@Model.InterestRatePerYear"
+                                   class="form-control fw-bold text-primary text-end" oninput="onEstimatorChange()" />
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 no-print">
+                        <button type="button" class="bank-preset-btn" onclick="setBankRate(7.5, this)">Vietcombank 7.5%</button>
+                        <button type="button" class="bank-preset-btn" onclick="setBankRate(7.8, this)">BIDV 7.8%</button>
+                        <button type="button" class="bank-preset-btn active" onclick="setBankRate(8.5, this)">Techcombank 8.5%</button>
+                        <button type="button" class="bank-preset-btn" onclick="setBankRate(8.9, this)">VPBank 8.9%</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: BẢNG KẾT QUẢ CHI PHÍ LĂN BÁNH & LỊCH TRẢ NỢ TỪNG THÁNG -->
+        <div class="col-lg-7">
+            <!-- Khối 1: Bảng dự toán lăn bánh -->
+            <div class="est-card p-4 mb-4">
+                <div class="rolling-total-banner mb-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-7">
+                            <div class="small text-uppercase fw-bold opacity-75">Tổng Chi Phí Lăn Bánh Tạm Tính (<span id="lblBannerProvince">@Model.Province</span>)</div>
+                            <div class="display-6 fw-bold my-1" id="lblTotalRolling">@Model.Breakdown.TotalRollingPrice.ToString("N0") VNĐ</div>
+                            <div class="small opacity-75" id="lblTaxNote">
+                                Đã bao gồm đầy đủ thuế trước bạ, phí biển số, đăng kiểm và bảo hiểm.
+                            </div>
+                        </div>
+                        <div class="col-md-5 text-md-end mt-3 mt-md-0">
+                            <div class="p-2 px-3 rounded-3 bg-white bg-opacity-10 d-inline-block text-start">
+                                <div class="small opacity-75">Mức đặt cọc giữ xe ưu đãi:</div>
+                                <div class="fw-bold fs-5 text-warning" id="lblDepositAmount">@(Model.SelectedCar?.DepositAmount.ToString("N0")) VNĐ</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thanh tỷ trọng chi phí trực quan -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between small fw-semibold mb-2">
+                        <span>Cơ cấu tỷ trọng chi phí lăn bánh</span>
+                        <span class="text-muted" id="lblExtraFeesPct">Thuế & Phí: 10%</span>
+                    </div>
+                    <div class="cost-bar-stack mb-2">
+                        <div id="barCarPrice" style="width: 88%; background: #dc2626;" title="Giá xe ưu đãi"></div>
+                        <div id="barRegTax" style="width: 8%; background: #2563eb;" title="Lệ phí trước bạ"></div>
+                        <div id="barPlateFee" style="width: 2%; background: #f59e0b;" title="Phí biển số & đăng kiểm"></div>
+                        <div id="barInsFee" style="width: 2%; background: #16a34a;" title="Bảo hiểm & phí đường bộ"></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 small text-secondary">
+                        <span><i class="dot-legend" style="background:#dc2626;"></i>Giá xe ưu đãi</span>
+                        <span><i class="dot-legend" style="background:#2563eb;"></i>Lệ phí trước bạ</span>
+                        <span><i class="dot-legend" style="background:#f59e0b;"></i>Biển số & Đăng kiểm</span>
+                        <span><i class="dot-legend" style="background:#16a34a;"></i>Bảo hiểm & Đường bộ</span>
+                    </div>
+                </div>
+
+                <!-- Bảng chi tiết từng khoản phí -->
+                <div class="border rounded-4 p-3 px-4 bg-light bg-opacity-50">
+                    <div class="cost-line-item">
+                        <span class="text-secondary">1. Giá niêm yết chính hãng</span>
+                        <span class="text-muted text-decoration-line-through" id="rowListedPrice">@Model.Breakdown.ListedPrice.ToString("N0") VNĐ</span>
+                    </div>
+                    <div class="cost-line-item">
+                        <span class="fw-bold text-dark">2. Giá ưu đãi đặc biệt tại AutoPro Showroom</span>
+                        <span class="fw-bold text-danger fs-6" id="rowEffectivePrice">@Model.Breakdown.NegotiatedPrice.ToString("N0") VNĐ</span>
+                    </div>
+                    <div class="cost-line-item">
+                        <span>
+                            3. Lệ phí trước bạ (<span id="rowTaxRate">@Model.Breakdown.RegistrationTaxRate</span>%)
+                            <span id="rowEvBadge" class="badge bg-success ms-1" style="display:none;">Miễn 100% Xe điện EV</span>
+                        </span>
+                        <span class="fw-semibold" id="rowTaxAmount">@Model.Breakdown.RegistrationTaxAmount.ToString("N0") VNĐ</span>
+                    </div>
+                    <div class="cost-line-item">
+                        <span>4. Phí đăng ký biển số (<span id="rowPlateProvince">@Model.Breakdown.Province</span>)</span>
+                        <span class="fw-semibold" id="rowPlateFee">@Model.Breakdown.LicensePlateFee.ToString("N0") VNĐ</span>
+                    </div>
+                    <div class="cost-line-item">
+                        <span>5. Phí đăng kiểm lưu hành</span>
+                        <span id="rowInspectionFee">@Model.Breakdown.InspectionFee.ToString("N0") VNĐ</span>
+                    </div>
+                    <div class="cost-line-item">
+                        <span>6. Phí bảo trì đường bộ (12 tháng)</span>
+                        <span id="rowRoadFee">@Model.Breakdown.RoadMaintenanceFee.ToString("N0") VNĐ</span>
+                    </div>
+                    <div class="cost-line-item">
+                        <span>7. Bảo hiểm TNDS bắt buộc (12 tháng)</span>
+                        <span id="rowCivilIns">@Model.Breakdown.CivilInsuranceFee.ToString("N0") VNĐ</span>
+                    </div>
+                    <div class="cost-line-item">
+                        <span>8. Bảo hiểm vật chất thân vỏ (1.4% giá xe)</span>
+                        <span class="fw-semibold text-success" id="rowBodyIns">@Model.Breakdown.BodyInsuranceFee.ToString("N0") VNĐ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khối 2: Bảng kế hoạch trả góp ngân hàng -->
+            <div class="est-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-calendar2-check-fill text-primary me-2"></i>Kế Hoạch Trả Góp Ngân Hàng Chi Tiết
+                        </h5>
+                        <div class="small text-muted" id="lblLoanSummarySub">
+                            Phương thức tính: Dư nợ giảm dần • Vay 70% trong 5 năm (60 tháng)
+                        </div>
+                    </div>
+                    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 fw-bold">Hỗ trợ duyệt hồ sơ 24h</span>
+                </div>
+
+                <!-- 4 Thẻ KPI Tài chính -->
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <div class="kpi-finance-box border-primary border-opacity-25 bg-primary bg-opacity-10">
+                            <div class="small text-secondary fw-semibold">Cần chuẩn bị ban đầu (Trả trước + Chi phí ĐK)</div>
+                            <div class="fs-5 fw-bold text-primary mt-1" id="kpiDownPayment">@Model.DownPayment.ToString("N0") VNĐ</div>
+                            <div class="text-muted" style="font-size:0.75rem;" id="kpiDownDetail">Bao gồm tiền đối ứng xe + toàn bộ thuế phí lăn bánh</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="kpi-finance-box border-success border-opacity-25 bg-success bg-opacity-10">
+                            <div class="small text-secondary fw-semibold">Số tiền ngân hàng giải ngân</div>
+                            <div class="fs-5 fw-bold text-success mt-1" id="kpiLoanAmount">@Model.LoanAmount.ToString("N0") VNĐ</div>
+                            <div class="text-muted" style="font-size:0.75rem;" id="kpiLoanDetail">Tương đương @Model.LoanPercentage% giá trị xe</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="kpi-finance-box border-warning bg-warning bg-opacity-10">
+                            <div class="small text-secondary fw-semibold">Gốc + Lãi tháng đầu cao nhất</div>
+                            <div class="fs-5 fw-bold text-dark mt-1" id="kpiFirstMonth">@Model.FirstMonthPayment.ToString("N0") VNĐ/tháng</div>
+                            <div class="text-muted" style="font-size:0.75rem;">Giảm dần qua từng tháng theo dư nợ thực tế</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="kpi-finance-box">
+                            <div class="small text-secondary fw-semibold">Tổng tiền lãi trong suốt kỳ vay</div>
+                            <div class="fs-5 fw-bold text-danger mt-1" id="kpiTotalInterest">@Model.TotalInterest.ToString("N0") VNĐ</div>
+                            <div class="text-muted" style="font-size:0.75rem;" id="kpiTotalPayable">Tổng gốc + lãi: @((Model.LoanAmount + Model.TotalInterest).ToString("N0")) VNĐ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng lịch trả nợ chi tiết từng tháng -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0 small text-uppercase text-secondary">Bảng Lịch Trả Nợ Từng Tháng (Dư nợ giảm dần)</h6>
+                    <span class="badge bg-dark" id="badgeTotalMonths">@(Model.LoanTermYears * 12) kỳ thanh toán</span>
+                </div>
+
+                <div class="table-responsive border rounded-3" style="max-height: 360px; overflow-y: auto;">
+                    <table class="table table-sm table-striped table-hover align-middle text-end mb-0 small">
+                        <thead class="table-dark sticky-top text-center">
+                            <tr>
+                                <th>Kỳ</th>
+                                <th>Dư nợ đầu kỳ</th>
+                                <th>Gốc trả/tháng</th>
+                                <th>Tiền lãi</th>
+                                <th>Tổng trả tháng</th>
+                                <th>Dư nợ còn lại</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodySchedule">
+                            @foreach (var row in Model.Schedule)
+                            {
+                                <tr>
+                                    <td class="text-center fw-bold">Tháng @row.Month</td>
+                                    <td>@row.OpeningBalance.ToString("N0")</td>
+                                    <td>@row.PrincipalPayment.ToString("N0")</td>
+                                    <td class="text-danger">@row.InterestPayment.ToString("N0")</td>
+                                    <td class="fw-bold text-primary">@row.TotalMonthlyPayment.ToString("N0")</td>
+                                    <td>@row.ClosingBalance.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const carsData = @Html.Raw(JsonSerializer.Serialize(carJsonList));
+        let currentProvince = @Html.Raw(JsonSerializer.Serialize(Model.Province));
+        let currentLoanYears = @Model.LoanTermYears;
+
+        function fmtVnd(n) {
+            return Math.round(n).toLocaleString('vi-VN');
+        }
+
+        function selectProvince(prov, el) {
+            currentProvince = prov;
+            document.querySelectorAll('.province-pill').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+            onEstimatorChange();
+        }
+
+        function selectLoanTerm(years, el) {
+            currentLoanYears = years;
+            document.querySelectorAll('#termPillGroup .term-pill').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+            onEstimatorChange();
+        }
+
+        function setBankRate(rate, el) {
+            document.getElementById('numInterestRate').value = rate;
+            document.querySelectorAll('.bank-preset-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            onEstimatorChange();
+            if (typeof AutoProSwal !== 'undefined') {
+                AutoProSwal.toast('info', 'Đã áp dụng gói lãi suất ưu đãi ' + rate + '%/năm');
+            }
+        }
+
+        function onEstimatorChange() {
+            const carId = parseInt(document.getElementById('selCar').value);
+            const car = carsData.find(c => c.id === carId) || carsData[0];
+            if (!car) return;
+
+            const includeBodyIns = document.getElementById('chkBodyIns').checked;
+            const loanPct = parseInt(document.getElementById('rngLoanPct').value) || 70;
+            const annualRate = parseFloat(document.getElementById('numInterestRate').value) || 8.5;
+
+            // 1. Cập nhật thẻ Preview Xe
+            document.getElementById('imgSelectedCar').src = car.thumbnailUrl;
+            document.getElementById('imgBrandLogo').src = car.logo;
+            document.getElementById('lblCarCategory').innerText = car.category + ' • ' + car.seats + ' chỗ';
+            document.getElementById('lblCarName').innerText = car.name;
+            document.getElementById('lblCarSpecs').innerText = car.engine + ' • ' + car.horsePower + ' • ' + car.transmission;
+            document.getElementById('badgeFuel').innerText = car.fuelType;
+            document.getElementById('badgeEvFree').style.display = car.isEv ? 'inline-block' : 'none';
+            document.getElementById('btnOrderCar').href = '/Orders/Create?carId=' + car.id;
+            document.getElementById('btnTestDriveCar').href = '/TestDrives?carId=' + car.id;
+            document.getElementById('btnCompareCar').href = '/Cars/Compare?car1=' + car.id;
+
+            // 2. Tính chi phí lăn bánh
+            let taxRate = 10;
+            if (car.isEv) {
+                taxRate = 0;
+            } else if (currentProvince.indexOf('Hà Nội') !== -1) {
+                taxRate = 12;
+            }
+
+            const taxAmount = Math.round(car.effectivePrice * (taxRate / 100.0));
+            const plateFee = (currentProvince.indexOf('Hà Nội') !== -1 || currentProvince.indexOf('Hồ Chí Minh') !== -1) ? 20000000 : 1000000;
+            const inspectionFee = 340000;
+            const roadFee = 1560000;
+            const civilIns = car.seats <= 5 ? 480700 : 873400;
+            const bodyIns = includeBodyIns ? Math.round(car.effectivePrice * 0.014) : 0;
+            const totalRolling = car.effectivePrice + taxAmount + plateFee + inspectionFee + roadFee + civilIns + bodyIns;
+
+            document.getElementById('lblBannerProvince').innerText = currentProvince;
+            document.getElementById('lblTotalRolling').innerText = fmtVnd(totalRolling) + ' VNĐ';
+            document.getElementById('lblDepositAmount').innerText = fmtVnd(car.depositAmount) + ' VNĐ';
+
+            document.getElementById('rowListedPrice').innerText = fmtVnd(car.listedPrice) + ' VNĐ';
+            document.getElementById('rowEffectivePrice').innerText = fmtVnd(car.effectivePrice) + ' VNĐ';
+            document.getElementById('rowTaxRate').innerText = taxRate;
+            document.getElementById('rowEvBadge').style.display = car.isEv ? 'inline-block' : 'none';
+            document.getElementById('rowTaxAmount').innerText = fmtVnd(taxAmount) + ' VNĐ';
+            document.getElementById('rowPlateProvince').innerText = currentProvince;
+            document.getElementById('rowPlateFee').innerText = fmtVnd(plateFee) + ' VNĐ';
+            document.getElementById('rowInspectionFee').innerText = fmtVnd(inspectionFee) + ' VNĐ';
+            document.getElementById('rowRoadFee').innerText = fmtVnd(roadFee) + ' VNĐ';
+            document.getElementById('rowCivilIns').innerText = fmtVnd(civilIns) + ' VNĐ';
+            document.getElementById('rowBodyIns').innerText = fmtVnd(bodyIns) + ' VNĐ';
+
+            // Thanh tỷ trọng
+            const pCar = Math.max(10, Math.round(car.effectivePrice * 100 / totalRolling));
+            const pTax = Math.round(taxAmount * 100 / totalRolling);
+            const pPlate = Math.max(1, Math.round((plateFee + inspectionFee) * 100 / totalRolling));
+            const pIns = Math.max(1, 100 - pCar - pTax - pPlate);
+            document.getElementById('barCarPrice').style.width = pCar + '%';
+            document.getElementById('barRegTax').style.width = pTax + '%';
+            document.getElementById('barPlateFee').style.width = pPlate + '%';
+            document.getElementById('barInsFee').style.width = pIns + '%';
+            const extraFees = totalRolling - car.effectivePrice;
+            document.getElementById('lblExtraFeesPct').innerText = 'Tổng thuế & phí đăng ký: ' + fmtVnd(extraFees) + ' VNĐ';
+
+            // 3. Tính lịch trả góp
+            document.getElementById('badgeLoanPct').innerText = loanPct + '% (Trả trước ' + (100 - loanPct) + '%)';
+            const totalMonths = currentLoanYears * 12;
+            const loanAmount = Math.round(car.effectivePrice * (loanPct / 100.0));
+            const downPayment = (car.effectivePrice - loanAmount) + extraFees;
+            const monthlyPrincipal = Math.round(loanAmount / totalMonths);
+            const monthlyRate = (annualRate / 100.0) / 12.0;
+
+            let balance = loanAmount;
+            let totalInterest = 0;
+            let firstMonthPayment = 0;
+            let rowsHtml = '';
+
+            for (let m = 1; m <= totalMonths; m++) {
+                const interest = Math.round(balance * monthlyRate);
+                const principal = (m === totalMonths) ? balance : monthlyPrincipal;
+                const totalMonth = principal + interest;
+                const closing = Math.max(0, balance - principal);
+
+                if (m === 1) firstMonthPayment = totalMonth;
+                totalInterest += interest;
+
+                rowsHtml += `<tr>
+                    <td class="text-center fw-bold">Tháng ${m}</td>
+                    <td>${fmtVnd(balance)}</td>
+                    <td>${fmtVnd(principal)}</td>
+                    <td class="text-danger">${fmtVnd(interest)}</td>
+                    <td class="fw-bold text-primary">${fmtVnd(totalMonth)}</td>
+                    <td>${fmtVnd(closing)}</td>
+                </tr>`;
+
+                balance = closing;
+            }
+
+            document.getElementById('lblLoanSummarySub').innerText = `Phương thức tính: Dư nợ giảm dần • Vay ${loanPct}% trong ${currentLoanYears} năm (${totalMonths} tháng) • Lãi suất ${annualRate}%/năm`;
+            document.getElementById('kpiDownPayment').innerText = fmtVnd(downPayment) + ' VNĐ';
+            document.getElementById('kpiDownDetail').innerText = `Đối ứng xe ${fmtVnd(car.effectivePrice - loanAmount)} đ + Thuế phí ${fmtVnd(extraFees)} đ`;
+            document.getElementById('kpiLoanAmount').innerText = fmtVnd(loanAmount) + ' VNĐ';
+            document.getElementById('kpiLoanDetail').innerText = `Tương đương ${loanPct}% giá ưu đãi của xe`;
+            document.getElementById('kpiFirstMonth').innerText = fmtVnd(firstMonthPayment) + ' VNĐ/tháng';
+            document.getElementById('kpiTotalInterest').innerText = fmtVnd(totalInterest) + ' VNĐ';
+            document.getElementById('kpiTotalPayable').innerText = `Tổng gốc + lãi: ${fmtVnd(loanAmount + totalInterest)} VNĐ`;
+            document.getElementById('badgeTotalMonths').innerText = totalMonths + ' kỳ thanh toán';
+            document.getElementById('tbodySchedule').innerHTML = rowsHtml;
+        }
+
+        function copyEstimateLink() {
+            const carId = document.getElementById('selCar').value;
+            const loanPct = document.getElementById('rngLoanPct').value;
+            const rate = document.getElementById('numInterestRate').value;
+            const url = `${window.location.origin}/Home/CostEstimator?carId=${carId}&province=${encodeURIComponent(currentProvince)}&loanPercentage=${loanPct}&loanTermYears=${currentLoanYears}&interestRate=${rate}`;
+            navigator.clipboard.writeText(url);
+            if (typeof AutoProSwal !== 'undefined') {
+                AutoProSwal.toast('success', 'Đã sao chép liên kết bảng dự toán chi phí!');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            onEstimatorChange();
+        });
+    </script>
+}

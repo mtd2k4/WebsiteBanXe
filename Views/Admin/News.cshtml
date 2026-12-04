@@ -1,0 +1,158 @@
+@model List<WebsiteBanXe.Models.NewsArticle>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Chuyên Trang Tin Tức & Câu Hỏi Thường Gặp (FAQ)";
+    var faqs = ViewBag.Faqs as List<WebsiteBanXe.Models.FaqItem> ?? new();
+}
+
+<div class="row g-4 align-items-start">
+    <!-- CỘT TRÁI: QUẢN LÝ BÀI VIẾT TIN TỨC -->
+    <div class="col-lg-7">
+        <div class="admin-surface-card p-4 mb-4">
+            <span class="badge bg-danger bg-opacity-10 text-danger mb-1">CHUYÊN TRANG TẠP CHÍ AUTOPRO</span>
+            <h5 class="fw-extrabold mb-3">Đăng Bài Viết Tin Tức / Đánh Giá Xe Mới</h5>
+
+            <form asp-action="SaveNews" method="post" class="swal-loading-form"
+                  data-loading-title="Đang xuất bản bài viết..."
+                  data-loading-text="Hệ thống đang lưu bài viết lên chuyên trang Tin tức...">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="0" />
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label small fw-bold">Tiêu đề bài viết <span class="text-danger">*</span></label>
+                        <input type="text" name="Title" class="form-control" placeholder="Nhập tiêu đề bài đánh giá hoặc tin khuyến mãi..." required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Chuyên mục</label>
+                        <select name="Category" class="form-select">
+                            <option value="Đánh giá xe">Đánh giá xe</option>
+                            <option value="Khuyến mãi">Khuyến mãi</option>
+                            <option value="Kinh nghiệm mua xe">Kinh nghiệm mua xe</option>
+                            <option value="Tin thị trường">Tin thị trường</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-bold">Đường dẫn ảnh Thumbnail</label>
+                        <input type="text" name="ThumbnailUrl" class="form-control" value="https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=900&q=80" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Tác giả biên tập</label>
+                        <input type="text" name="Author" class="form-control" value="Ban Biên Tập AutoPro" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Tóm tắt ngắn (Sapo) <span class="text-danger">*</span></label>
+                        <input type="text" name="Summary" class="form-control" placeholder="Tóm tắt nội dung chính trong 1-2 câu..." required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Nội dung chi tiết (Hỗ trợ định dạng HTML) <span class="text-danger">*</span></label>
+                        <textarea name="Content" rows="4" class="form-control" placeholder="<p>Nội dung chi tiết bài viết...</p>" required></textarea>
+                    </div>
+                    <input type="hidden" name="IsPublished" value="true" />
+                    <input type="hidden" name="IsFeatured" value="true" />
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-auto-red rounded-pill px-4 fw-bold">
+                            <i class="bi bi-cloud-upload-fill me-1"></i>Xuất Bản Bài Viết Mới
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="admin-surface-card p-4">
+            <h5 class="fw-extrabold mb-3"><i class="bi bi-newspaper text-danger me-2"></i>Danh Sách Bài Viết Đã Đăng (@Model.Count bài)</h5>
+            <div class="table-responsive">
+                <table class="table admin-table align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>Ảnh</th>
+                            <th>Tiêu đề & Chuyên mục</th>
+                            <th class="text-center">Lượt đọc</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var n in Model)
+                        {
+                            <tr>
+                                <td style="width:95px;">
+                                    <img src="@n.ThumbnailUrl" class="w-100 rounded-3 border" style="height:58px;object-fit:cover;" alt="@n.Title" />
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">@n.Title</div>
+                                    <div class="mt-1">
+                                        <span class="badge bg-danger bg-opacity-10 text-danger">@n.Category</span>
+                                        <span class="text-muted ms-1"><i class="bi bi-calendar3 me-1"></i>@n.PublishedAt.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border">@n.ViewCount lượt</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <a asp-controller="Home" asp-action="NewsDetail" asp-route-id="@n.Id" target="_blank" class="btn btn-sm btn-light border rounded-pill px-2" title="Xem bài viết">
+                                            <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                        <form asp-action="DeleteNews" method="post" onsubmit="return AutoProSwal.confirmDelete(event, this, 'bài viết tin tức này');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@n.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @await Html.PartialAsync("_AdminPagination", ViewBag.Pagination as WebsiteBanXe.Models.AdminPaginationViewModel)
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: QUẢN LÝ CÂU HỎI THƯỜNG GẶP (FAQ) -->
+    <div class="col-lg-5">
+        <div class="admin-surface-card p-4 mb-4">
+            <span class="badge bg-primary bg-opacity-10 text-primary mb-1">TRUNG TÂM GIẢI ĐÁP KHÁCH HÀNG</span>
+            <h5 class="fw-extrabold mb-3">Thêm Câu Hỏi Thường Gặp (FAQ)</h5>
+
+            <form asp-action="SaveFaq" method="post" class="swal-loading-form"
+                  data-loading-title="Đang lưu câu hỏi FAQ..."
+                  data-loading-text="Hệ thống đang cập nhật trung tâm giải đáp khách hàng...">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="0" />
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Nhóm chủ đề</label>
+                    <input type="text" name="Category" class="form-control" value="Mua xe & Đặt cọc Stripe" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Câu hỏi <span class="text-danger">*</span></label>
+                    <input type="text" name="Question" class="form-control" placeholder="Nhập câu hỏi khách hàng thường thắc mắc..." required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Nội dung giải đáp <span class="text-danger">*</span></label>
+                    <textarea name="Answer" rows="3" class="form-control" placeholder="Nhập câu trả lời chi tiết..." required></textarea>
+                </div>
+                <input type="hidden" name="DisplayOrder" value="1" />
+                <input type="hidden" name="IsActive" value="true" />
+                <button type="submit" class="btn btn-dark rounded-pill w-100 fw-bold">
+                    <i class="bi bi-plus-circle me-1"></i>Lưu Câu Hỏi FAQ
+                </button>
+            </form>
+        </div>
+
+        <div class="admin-surface-card p-4">
+            <h5 class="fw-extrabold mb-3"><i class="bi bi-patch-question-fill text-primary me-2"></i>Danh Sách FAQ Hiện Tại (@faqs.Count câu)</h5>
+            <div class="d-flex flex-column gap-3 small">
+                @foreach (var f in faqs)
+                {
+                    <div class="p-3 rounded-4 bg-light border">
+                        <span class="badge bg-danger bg-opacity-10 text-danger mb-1">@f.Category</span>
+                        <div class="fw-extrabold text-dark mb-1">@f.Question</div>
+                        <div class="text-secondary">@f.Answer</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

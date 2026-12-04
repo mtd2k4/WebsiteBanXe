@@ -1,0 +1,216 @@
+@model List<WebsiteBanXe.Models.Car>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Kho Xe Ô Tô & Bộ Sưu Tập Ảnh (Gallery)";
+    var categories = ViewBag.Categories as List<WebsiteBanXe.Models.Category> ?? new();
+
+    string GetBrandLogo(string brand) => (brand ?? "").Trim().ToLowerInvariant() switch
+    {
+        "vinfast" => "/images/brands/vinfast.png",
+        "mercedes-benz" or "mercedes" => "/images/brands/mercedes-benz.png",
+        "bmw" => "/images/brands/bmw.png",
+        "toyota" => "/images/brands/toyota.png",
+        "mazda" => "/images/brands/mazda.png",
+        "hyundai" => "/images/brands/hyundai.png",
+        "ford" => "/images/brands/ford.png",
+        "kia" => "/images/brands/kia.png",
+        "porsche" => "/images/brands/porsche.png",
+        "lexus" => "/images/brands/lexus.png",
+        "honda" => "/images/brands/honda.png",
+        "audi" => "/images/brands/audi.png",
+        _ => ""
+    };
+
+    int totalCarsCount = ViewBag.TotalCarsCount ?? Model.Count;
+    int totalStock = ViewBag.TotalStock ?? Model.Sum(c => c.StockQuantity);
+    int evHybridCount = ViewBag.EvHybridCount ?? Model.Count(c => c.FuelType.Contains("Điện") || c.FuelType.Contains("Hybrid"));
+    int featuredCount = ViewBag.FeaturedCount ?? Model.Count(c => c.IsFeatured);
+}
+
+<!-- 4 THẺ CHỈ SỐ KHO XE -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Tổng Phiên Bản Xe</div>
+                    <div class="fs-4 fw-extrabold text-dark">@totalCarsCount mẫu xe</div>
+                </div>
+                <div class="admin-kpi-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-car-front-fill"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Tổng Xe Sẵn Kho</div>
+                    <div class="fs-4 fw-extrabold text-success">@totalStock chiếc</div>
+                </div>
+                <div class="admin-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-box-seam-fill"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Xe Điện EV & Hybrid</div>
+                    <div class="fs-4 fw-extrabold text-primary">@evHybridCount mẫu xe</div>
+                </div>
+                <div class="admin-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-lightning-charge-fill"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Xe Nổi Bật Trang Chủ</div>
+                    <div class="fs-4 fw-extrabold text-warning">@featuredCount mẫu xe</div>
+                </div>
+                <div class="admin-kpi-icon bg-warning bg-opacity-15 text-dark"><i class="bi bi-star-fill"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- THANH LỌC & NÚT THÊM MỚI -->
+<div class="admin-surface-card p-3 p-lg-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <form asp-action="Cars" method="get" class="d-flex flex-wrap align-items-center gap-2">
+            <div class="input-group input-group-sm" style="width:260px;">
+                <span class="input-group-text bg-light"><i class="bi bi-search text-secondary"></i></span>
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm tên xe, hãng sản xuất..." />
+            </div>
+            <select name="categoryId" class="form-select form-select-sm" style="width:210px;">
+                <option value="">-- Tất cả phân khúc --</option>
+                @foreach (var cat in categories)
+                {
+                    <option value="@cat.Id" selected="@(ViewBag.CategoryId == cat.Id)">@cat.Name</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold">
+                <i class="bi bi-funnel-fill me-1"></i>Lọc kho xe
+            </button>
+            @if (!string.IsNullOrEmpty(ViewBag.Search as string) || ViewBag.CategoryId != null)
+            {
+                <a asp-action="Cars" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Xóa lọc</a>
+            }
+        </form>
+
+        <a asp-action="CarForm" class="btn btn-auto-red btn-sm rounded-pill px-4 py-2 fw-bold shadow-sm">
+            <i class="bi bi-plus-circle-fill me-1"></i>Thêm Dòng Xe Mới
+        </a>
+    </div>
+</div>
+
+<!-- BẢNG KHO XE Ô TÔ -->
+<div class="admin-surface-card p-4">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>Hình ảnh & Gallery</th>
+                    <th>Tên dòng xe & Thông số</th>
+                    <th>Phân khúc</th>
+                    <th class="text-end">Giá bán & Ưu đãi</th>
+                    <th class="text-end">Mức cọc Stripe</th>
+                    <th class="text-center">Tồn kho</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var car in Model)
+                {
+                    var brandLogo = GetBrandLogo(car.Brand);
+                    <tr>
+                        <td style="width:140px;">
+                            <div class="position-relative">
+                                <img src="@car.ThumbnailUrl" alt="@car.Name" class="rounded-3 w-100 border" style="height:80px;object-fit:cover;" />
+                                <span class="position-absolute bottom-0 end-0 m-1 badge bg-dark bg-opacity-75 rounded-pill" style="font-size:0.65rem;">
+                                    <i class="bi bi-images me-1"></i>@car.GalleryImages.Count ảnh
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                @if (!string.IsNullOrEmpty(brandLogo))
+                                {
+                                    <img src="@brandLogo" alt="@car.Brand" style="width:32px;height:20px;object-fit:contain;" class="bg-white border rounded px-1" />
+                                }
+                                <span class="badge bg-light text-dark border">@car.Brand</span>
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary">SX @car.Year</span>
+                            </div>
+                            <div class="fw-extrabold text-dark fs-6">@car.Name</div>
+                            <div class="text-muted mt-1" style="font-size:0.75rem;">
+                                <i class="bi bi-fuel-pump me-1 text-danger"></i>@car.FuelType •
+                                <i class="bi bi-gear me-1"></i>@car.Transmission •
+                                <strong>@car.Seats chỗ</strong>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">
+                                @(car.Category?.Name)
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="fw-extrabold text-danger fs-6">@car.EffectivePrice.ToString("N0") đ</div>
+                            @if (car.DiscountPrice.HasValue && car.DiscountPrice < car.Price)
+                            {
+                                <div class="text-decoration-line-through text-muted" style="font-size:0.75rem;">@car.Price.ToString("N0") đ</div>
+                            }
+                        </td>
+                        <td class="text-end fw-bold text-success">@car.DepositAmount.ToString("N0") đ</td>
+                        <td class="text-center">
+                            <span class="badge @(car.StockQuantity > 2 ? "bg-success" : "bg-warning text-dark") rounded-pill px-3 py-1">
+                                @car.StockQuantity xe
+                            </span>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-column gap-1 align-items-start">
+                                @if (car.IsActive)
+                                {
+                                    <span class="admin-status-pill bg-success bg-opacity-10 text-success">
+                                        <i class="bi bi-check-circle-fill"></i> Đang bán
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="admin-status-pill bg-secondary bg-opacity-10 text-secondary">
+                                        <i class="bi bi-eye-slash-fill"></i> Đang ẩn
+                                    </span>
+                                }
+                                @if (car.IsFeatured)
+                                {
+                                    <span class="badge bg-warning text-dark rounded-pill" style="font-size:0.66rem;">
+                                        <i class="bi bi-star-fill me-1"></i>Nổi bật
+                                    </span>
+                                }
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a asp-action="CarForm" asp-route-id="@car.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" title="Chỉnh sửa thông tin & ảnh Gallery">
+                                    <i class="bi bi-pencil-square me-1"></i>Sửa / Ảnh
+                                </a>
+                                <a asp-controller="Cars" asp-action="Details" asp-route-id="@car.Id" target="_blank" class="btn btn-sm btn-light border rounded-pill px-2" title="Xem trên trang khách">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                                <form asp-action="DeleteCar" method="post" onsubmit="return AutoProSwal.confirmDelete(event, this, 'mẫu xe @Html.Raw(car.Name.Replace("'", "\\'"))');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@car.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Xóa hoặc ẩn xe">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_AdminPagination", ViewBag.Pagination as WebsiteBanXe.Models.AdminPaginationViewModel)
+</div>

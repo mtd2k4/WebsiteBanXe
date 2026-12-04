@@ -1,0 +1,113 @@
+@model List<WebsiteBanXe.Models.ServiceBooking>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Đặt Hẹn Dịch Vụ & Bảo Dưỡng 3S";
+    string currentStatus = ViewBag.Status as string ?? "";
+    decimal totalEstimatedServiceRev = Model.Where(s => s.Status != "Cancelled").Sum(s => s.EstimatedCost ?? 0);
+}
+
+<!-- THANH LỌC TRẠNG THÁI DỊCH VỤ 3S -->
+<div class="admin-surface-card p-3 p-lg-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-secondary me-1"><i class="bi bi-tools me-1 text-danger"></i>Trạng thái phiếu:</span>
+        <a asp-action="ServiceBookings" class="admin-filter-pill @(string.IsNullOrEmpty(currentStatus) ? "active" : "")">
+            Tất cả (@Model.Count)
+        </a>
+        <a asp-action="ServiceBookings" asp-route-status="Pending" class="admin-filter-pill @(currentStatus == "Pending" ? "active" : "")">
+            Chờ xác nhận
+        </a>
+        <a asp-action="ServiceBookings" asp-route-status="Confirmed" class="admin-filter-pill @(currentStatus == "Confirmed" ? "active" : "")">
+            Đã xếp khoang
+        </a>
+        <a asp-action="ServiceBookings" asp-route-status="InProgress" class="admin-filter-pill @(currentStatus == "InProgress" ? "active" : "")">
+            Đang bảo dưỡng
+        </a>
+        <a asp-action="ServiceBookings" asp-route-status="Completed" class="admin-filter-pill @(currentStatus == "Completed" ? "active" : "")">
+            Hoàn thành
+        </a>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+        <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill fw-bold">
+            Tổng dự toán 3S: @totalEstimatedServiceRev.ToString("N0") đ
+        </span>
+    </div>
+</div>
+
+<!-- BẢNG QUẢN LÝ PHIẾU HẸN DỊCH VỤ 3S -->
+<div class="admin-surface-card p-4">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Chủ xe</th>
+                    <th>Thông tin xe & ODO</th>
+                    <th>Hạng mục & Thời gian hẹn</th>
+                    <th>Triệu chứng / Yêu cầu</th>
+                    <th style="min-width:270px;">Xếp khoang & Chi phí dự kiến</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-extrabold text-success fs-6">@item.ServiceCode</div>
+                            <span class="text-muted" style="font-size:0.72rem;">@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark fs-6">@item.CustomerName</div>
+                            <div class="fw-semibold text-primary"><i class="bi bi-telephone-fill me-1"></i>@item.CustomerPhone</div>
+                            <div class="text-muted">@item.CustomerEmail</div>
+                        </td>
+                        <td>
+                            <div class="fw-extrabold text-dark">@item.CarModel</div>
+                            <div class="mt-1">
+                                <span class="badge bg-dark font-monospace">@item.LicensePlate</span>
+                                <span class="badge bg-light text-dark border">ODO: @item.CurrentMileage.ToString("N0") km</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-primary">@item.ServiceType</div>
+                            <div class="fw-semibold text-dark mt-1">
+                                <i class="bi bi-calendar2-week text-danger me-1"></i>@item.AppointmentDate.ToString("dd/MM/yyyy") (@item.AppointmentTimeSlot)
+                            </div>
+                            <div class="text-muted" style="font-size:0.74rem;"><i class="bi bi-geo-alt me-1"></i>@item.ShowroomLocation</div>
+                        </td>
+                        <td style="max-width:210px;">
+                            <div class="text-secondary">@(string.IsNullOrEmpty(item.SymptomDescription) ? "Bảo dưỡng định kỳ tiêu chuẩn" : item.SymptomDescription)</div>
+                        </td>
+                        <td>
+                            <form asp-action="UpdateServiceBooking" method="post" class="swal-loading-form bg-light p-2 rounded-3 border"
+                                  data-loading-title="Đang lưu phiếu hẹn dịch vụ 3S..."
+                                  data-loading-text="Đang cập nhật khoang sửa chữa và chi phí dự kiến...">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <div class="row g-1 mb-1">
+                                    <div class="col-6">
+                                        <select name="status" class="form-select form-select-sm fw-bold">
+                                            <option value="Pending" selected="@(item.Status == "Pending")">Chờ xác nhận</option>
+                                            <option value="Confirmed" selected="@(item.Status == "Confirmed")">Đã xếp khoang</option>
+                                            <option value="InProgress" selected="@(item.Status == "InProgress")">Đang bảo dưỡng</option>
+                                            <option value="Completed" selected="@(item.Status == "Completed")">Hoàn thành</option>
+                                            <option value="Cancelled" selected="@(item.Status == "Cancelled")">Đã hủy</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="number" name="estimatedCost" value="@item.EstimatedCost" class="form-control form-control-sm fw-bold text-danger" placeholder="Chi phí (VNĐ)" />
+                                    </div>
+                                </div>
+                                <input type="text" name="adminNote" value="@item.AdminNote" class="form-control form-control-sm mb-1" placeholder="Khoang dịch vụ số / Cố vấn phụ trách..." />
+                                <button type="submit" class="btn btn-sm btn-success rounded-pill w-100 fw-bold">
+                                    <i class="bi bi-check2-circle me-1"></i>Lưu Phiếu Dịch Vụ
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_AdminPagination", ViewBag.Pagination as WebsiteBanXe.Models.AdminPaginationViewModel)
+</div>

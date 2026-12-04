@@ -1,0 +1,338 @@
+@model WebsiteBanXe.Models.AdminDashboardViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Trung Tâm Điều Hành Showroom 3S (Dashboard)";
+}
+
+<style>
+    .exec-hero-banner {
+        background: radial-gradient(circle at 85% 20%, rgba(225, 29, 72, 0.28), transparent 45%),
+                    linear-gradient(135deg, #0b0f19 0%, #111827 65%, #1e293b 100%);
+        border-radius: 22px;
+        padding: 1.85rem 2rem;
+        color: #ffffff;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 18px 35px -15px rgba(15, 23, 42, 0.35);
+    }
+</style>
+
+<!-- BANNER ĐIỀU HÀNH TRUNG TÂM -->
+<div class="exec-hero-banner">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-7">
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-danger bg-opacity-25 border border-danger border-opacity-50 small fw-bold mb-2">
+                <i class="bi bi-shield-lock-fill text-danger"></i> HỆ THỐNG QUẢN TRỊ SHOWROOM Ô TÔ TRỰC TUYẾN
+            </div>
+            <h3 class="fw-extrabold mb-1">Xin chào, @User.Identity?.Name!</h3>
+            <p class="small text-light opacity-75 mb-0">
+                Tổng hợp số liệu kinh doanh xe mới, thanh toán đặt cọc Stripe Webhook, lịch hẹn lái thử, bảo dưỡng 3S và nhật ký gửi Email tự động theo thời gian thực.
+            </p>
+        </div>
+        <div class="col-lg-5 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
+            <a asp-action="RevenueReport" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm">
+                <i class="bi bi-bar-chart-line-fill me-1"></i>Báo Cáo Doanh Thu
+            </a>
+            <a asp-action="CarForm" class="btn btn-outline-light rounded-pill px-3 fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i>Thêm Xe Mới
+            </a>
+            <a asp-action="Orders" class="btn btn-warning text-dark rounded-pill px-3 fw-bold">
+                <i class="bi bi-bag-check-fill me-1"></i>Đơn Đặt Xe (@Model.TotalOrders)
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 6 THẺ CHỈ SỐ VẬN HÀNH & TÀI CHÍNH -->
+<div class="row g-3 mb-4">
+    <!-- 1. Tổng giá trị đơn đặt xe -->
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-kpi-box border-start border-4 border-danger">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Tổng Giá Trị Hợp Đồng Đặt Xe</div>
+                    <div class="fs-4 fw-extrabold text-dark my-1">@Model.TotalCompletedOrderValue.ToString("N0") đ</div>
+                    <div class="small text-secondary">
+                        Tổng cộng <strong>@Model.TotalOrders đơn hàng</strong> trên hệ thống
+                    </div>
+                </div>
+                <div class="admin-kpi-icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Thực thu tiền cọc Stripe -->
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-kpi-box border-start border-4 border-success">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Thực Thu Đặt Cọc Stripe Checkout</div>
+                    <div class="fs-4 fw-extrabold text-success my-1">@Model.TotalDepositRevenue.ToString("N0") đ</div>
+                    <div class="small text-secondary">
+                        <strong>@Model.PaidDepositOrders đơn</strong> đã thanh toán cọc • <strong>@Model.ConsultationOrders đơn</strong> tư vấn
+                    </div>
+                </div>
+                <div class="admin-kpi-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-credit-card-2-front-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Kho xe & Phân khúc -->
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-kpi-box border-start border-4 border-primary">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Danh Mục & Kho Xe Đang Bán</div>
+                    <div class="fs-4 fw-extrabold text-primary my-1">@Model.TotalCars mẫu xe</div>
+                    <div class="small text-secondary">
+                        Phân bổ trong <strong>@Model.TotalCategories danh mục</strong> dòng xe chính hãng
+                    </div>
+                </div>
+                <div class="admin-kpi-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-car-front-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Lịch lái thử -->
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Đăng Ký Lái Thử Trải Nghiệm</div>
+                    <div class="fs-5 fw-extrabold text-dark my-1">@Model.PendingTestDrives lịch hẹn chờ duyệt</div>
+                    <a asp-action="TestDrives" class="small fw-bold text-primary text-decoration-none">
+                        Duyệt lịch lái thử <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="admin-kpi-icon bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-speedometer2"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Đặt hẹn Dịch vụ 3S -->
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Xưởng Dịch Vụ & Bảo Dưỡng 3S</div>
+                    <div class="fs-5 fw-extrabold text-dark my-1">@Model.PendingServiceBookings phiếu hẹn mới</div>
+                    <a asp-action="ServiceBookings" class="small fw-bold text-success text-decoration-none">
+                        Xếp khoang dịch vụ <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="admin-kpi-icon bg-warning bg-opacity-15 text-dark">
+                    <i class="bi bi-tools"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Email SMTP & Liên hệ -->
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-kpi-box">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-uppercase text-muted fw-bold" style="font-size:0.72rem;">Email Tự Động (SMTP) & CSKH</div>
+                    <div class="fs-5 fw-extrabold text-dark my-1">@Model.TotalEmailSent email đã gửi</div>
+                    <div class="small text-secondary">
+                        <strong>@Model.TotalCustomers</strong> khách hàng • <strong class="text-danger">@Model.UnreadContacts</strong> liên hệ mới
+                    </div>
+                </div>
+                <div class="admin-kpi-icon bg-secondary bg-opacity-10 text-dark">
+                    <i class="bi bi-envelope-paper-heart-fill text-danger"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ĐƠN ĐẶT XE & ĐẶT CỌC STRIPE GẦN ĐÂY -->
+<div class="admin-surface-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-extrabold mb-0"><i class="bi bi-bag-check-fill text-danger me-2"></i>Đơn Đặt Xe & Giao Dịch Đặt Cọc Stripe Gần Đây</h5>
+            <span class="small text-muted">Cập nhật tự động trạng thái thanh toán từ Stripe Webhook & Email SMTP</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="RevenueReport" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold">
+                <i class="bi bi-bar-chart-line-fill me-1"></i>Phân tích Doanh thu
+            </a>
+            <a asp-action="Orders" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">
+                Quản lý tất cả đơn <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Mẫu xe đặt mua</th>
+                    <th>Hình thức đặt</th>
+                    <th class="text-end">Giá trị xe</th>
+                    <th class="text-end">Tiền cọc</th>
+                    <th>TT Thanh toán</th>
+                    <th>Trạng thái đơn</th>
+                    <th>Thời gian</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.RecentOrders)
+                {
+                    <tr>
+                        <td>
+                            <span class="fw-extrabold text-danger">@o.OrderCode</span>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">@o.CustomerName</div>
+                            <div class="text-muted" style="font-size:0.75rem;"><i class="bi bi-telephone me-1"></i>@o.CustomerPhone</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">@(o.Car?.Name)</div>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.68rem;">
+                                @o.SelectedColor • @(o.PaymentPlan == "Installment" ? "Trả góp NH" : "Trả thẳng")
+                            </span>
+                        </td>
+                        <td>
+                            @if (o.OrderType == "StripeDeposit")
+                            {
+                                <span class="admin-status-pill bg-primary bg-opacity-10 text-primary">
+                                    <i class="bi bi-credit-card-2-front"></i> Cọc Stripe
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="admin-status-pill bg-secondary bg-opacity-10 text-secondary">
+                                    <i class="bi bi-headset"></i> Tư vấn giữ xe
+                                </span>
+                            }
+                        </td>
+                        <td class="text-end fw-bold">@o.CarPrice.ToString("N0") đ</td>
+                        <td class="text-end fw-extrabold text-success">@o.DepositAmount.ToString("N0") đ</td>
+                        <td>
+                            @if (o.PaymentStatus == "Paid")
+                            {
+                                <span class="admin-status-pill bg-success bg-opacity-10 text-success">
+                                    <i class="bi bi-check-circle-fill"></i> Đã thu cọc
+                                </span>
+                            }
+                            else if (o.PaymentStatus == "NotRequired")
+                            {
+                                <span class="admin-status-pill bg-light text-secondary border">Không cọc</span>
+                            }
+                            else
+                            {
+                                <span class="admin-status-pill bg-warning bg-opacity-20 text-dark">Chờ thanh toán</span>
+                            }
+                        </td>
+                        <td>
+                            @switch (o.OrderStatus)
+                            {
+                                case "Completed":
+                                    <span class="badge bg-success rounded-pill">Đã bàn giao xe</span>
+                                    break;
+                                case "DepositPaid":
+                                    <span class="badge bg-primary rounded-pill">Đã đặt cọc</span>
+                                    break;
+                                case "ProcessingDelivery":
+                                    <span class="badge bg-info text-dark rounded-pill">Đang giao xe</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-dark rounded-pill">@o.OrderStatus</span>
+                                    break;
+                            }
+                        </td>
+                        <td class="text-muted">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 3 CỘT HOẠT ĐỘNG VẬN HÀNH: LÁI THỬ - DỊCH VỤ 3S - NHẬT KÝ EMAIL -->
+<div class="row g-4">
+    <!-- Lịch lái thử mới nhất -->
+    <div class="col-lg-4">
+        <div class="admin-surface-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-extrabold mb-0"><i class="bi bi-speedometer2 text-primary me-2"></i>Lịch Lái Thử Mới Nhất</h6>
+                <a asp-action="TestDrives" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold">Tất cả</a>
+            </div>
+            <div class="d-flex flex-column gap-3 small">
+                @foreach (var td in Model.UpcomingTestDrives)
+                {
+                    <div class="p-3 rounded-4 bg-light border d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-bold text-dark">@td.CustomerName <span class="text-muted fw-normal">(@td.CustomerPhone)</span></div>
+                            <div class="text-danger fw-bold my-1">@(td.Car?.Name)</div>
+                            <div class="text-muted" style="font-size:0.75rem;">
+                                <i class="bi bi-calendar-event me-1"></i>@td.PreferredDate.ToString("dd/MM/yyyy") • @td.PreferredTimeSlot
+                            </div>
+                        </div>
+                        <span class="badge @(td.Status == "Confirmed" ? "bg-success" : "bg-warning text-dark") rounded-pill">@td.Status</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Lịch hẹn bảo dưỡng 3S -->
+    <div class="col-lg-4">
+        <div class="admin-surface-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-extrabold mb-0"><i class="bi bi-tools text-warning me-2"></i>Lịch Hẹn Dịch Vụ 3S</h6>
+                <a asp-action="ServiceBookings" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold">Tất cả</a>
+            </div>
+            <div class="d-flex flex-column gap-3 small">
+                @foreach (var sv in Model.UpcomingServices)
+                {
+                    <div class="p-3 rounded-4 bg-light border d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-bold text-dark">@sv.CustomerName • <span class="badge bg-dark">@sv.LicensePlate</span></div>
+                            <div class="text-primary fw-bold my-1">@sv.CarModel</div>
+                            <div class="text-muted" style="font-size:0.75rem;">
+                                @sv.ServiceType (@sv.AppointmentDate.ToString("dd/MM/yyyy"))
+                            </div>
+                        </div>
+                        <span class="badge @(sv.Status == "Confirmed" ? "bg-success" : "bg-warning text-dark") rounded-pill">@sv.Status</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Nhật ký Email tự động SMTP -->
+    <div class="col-lg-4">
+        <div class="admin-surface-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-extrabold mb-0"><i class="bi bi-envelope-paper-heart-fill text-danger me-2"></i>Nhật Ký Email Tự Động</h6>
+                <a asp-action="EmailLogs" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold">Hộp thư</a>
+            </div>
+            <div class="d-flex flex-column gap-3 small">
+                @foreach (var em in Model.RecentEmails)
+                {
+                    <div class="p-3 rounded-4 bg-light border">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="text-dark text-truncate" style="max-width:170px;">@em.ToName</strong>
+                            <span class="text-muted" style="font-size:0.72rem;">@em.SentAt.ToString("dd/MM HH:mm")</span>
+                        </div>
+                        <div class="text-primary fw-semibold text-truncate mb-1">@em.Subject</div>
+                        <div class="text-success" style="font-size:0.73rem;">
+                            <i class="bi bi-check2-all me-1"></i>@em.EmailType • Đã gửi tự động
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

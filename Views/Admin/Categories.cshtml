@@ -1,0 +1,232 @@
+@model List<WebsiteBanXe.Models.Category>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Danh Mục Phân Khúc Xe";
+    int totalCarsInCats = Model.Sum(c => c.Cars.Count);
+}
+
+<style>
+    .icon-picker-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1.5px solid #cbd5e1;
+        background: #f8fafc;
+        color: #334155;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .icon-picker-pill:hover,
+    .icon-picker-pill.active {
+        background: #e11d48;
+        color: #ffffff;
+        border-color: #e11d48;
+    }
+</style>
+
+<div class="row g-4 align-items-start">
+    <!-- CỘT TRÁI: FORM THÊM / SỬA DANH MỤC -->
+    <div class="col-lg-4">
+        <div class="admin-surface-card p-4 sticky-sidebar">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <span class="badge bg-danger bg-opacity-10 text-danger mb-1">BIỂU MẪU DANH MỤC</span>
+                    <h5 class="fw-extrabold mb-0" id="catFormTitle">Thêm Danh Mục Xe Mới</h5>
+                </div>
+                <div class="admin-kpi-icon bg-danger bg-opacity-10 text-danger" id="catIconPreviewBox">
+                    <i class="bi bi-car-front-fill" id="catIconPreview"></i>
+                </div>
+            </div>
+
+            <form asp-action="SaveCategory" method="post" class="swal-loading-form"
+                  data-loading-title="Đang lưu danh mục dòng xe..."
+                  data-loading-text="Hệ thống đang cập nhật phân khúc xe trên cơ sở dữ liệu...">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="catId" value="0" />
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Tên danh mục phân khúc <span class="text-danger">*</span></label>
+                    <input type="text" name="Name" id="catName" class="form-control" placeholder="VD: SUV & Crossover..." required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Đường dẫn Slug <span class="text-muted fw-normal">(Để trống tự tạo)</span></label>
+                    <input type="text" name="Slug" id="catSlug" class="form-control font-monospace small" placeholder="suv-crossover" />
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-7">
+                        <label class="form-label small fw-bold">Icon Bootstrap</label>
+                        <input type="text" name="IconClass" id="catIcon" class="form-control form-control-sm" value="bi-car-front-fill" oninput="updateCatIconPreview(this.value)" />
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small fw-bold">Thứ tự ưu tiên</label>
+                        <input type="number" name="DisplayOrder" id="catOrder" class="form-control form-control-sm fw-bold" value="1" min="1" />
+                    </div>
+                </div>
+
+                <!-- Chọn nhanh Icon -->
+                <div class="mb-3">
+                    <span class="text-muted d-block mb-1" style="font-size:0.74rem;">Chọn nhanh biểu tượng phân khúc:</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="icon-picker-pill active" onclick="pickCatIcon('bi-car-front-fill')" title="Xe ô tô"><i class="bi bi-car-front-fill"></i></span>
+                        <span class="icon-picker-pill" onclick="pickCatIcon('bi-lightning-charge-fill')" title="Xe điện EV"><i class="bi bi-lightning-charge-fill"></i></span>
+                        <span class="icon-picker-pill" onclick="pickCatIcon('bi-award-fill')" title="Sedan hạng sang"><i class="bi bi-award-fill"></i></span>
+                        <span class="icon-picker-pill" onclick="pickCatIcon('bi-people-fill')" title="MPV gia đình"><i class="bi bi-people-fill"></i></span>
+                        <span class="icon-picker-pill" onclick="pickCatIcon('bi-truck-front-fill')" title="Bán tải"><i class="bi bi-truck-front-fill"></i></span>
+                        <span class="icon-picker-pill" onclick="pickCatIcon('bi-speedometer2')" title="Thể thao Coupe"><i class="bi bi-speedometer2"></i></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Mô tả phân khúc</label>
+                    <textarea name="Description" id="catDesc" rows="3" class="form-control" placeholder="Mô tả đặc trưng của dòng xe thuộc danh mục này..."></textarea>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" name="IsActive" id="catActive" value="true" checked />
+                    <label class="form-check-label small fw-bold" for="catActive">Hiển thị công khai trên Website</label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-auto-red rounded-pill fw-bold flex-grow-1">
+                        <i class="bi bi-check2-circle me-1"></i>Lưu Danh Mục
+                    </button>
+                    <button type="button" class="btn btn-light border rounded-pill px-3 fw-semibold" onclick="resetCatForm()">
+                        Làm mới
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: DANH SÁCH DANH MỤC -->
+    <div class="col-lg-8">
+        <div class="admin-surface-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h5 class="fw-extrabold mb-0"><i class="bi bi-tags-fill text-danger me-2"></i>Danh Sách Phân Khúc Dòng Xe (@Model.Count danh mục)</h5>
+                    <span class="small text-muted">Tổng cộng <strong>@totalCarsInCats mẫu xe</strong> đang được phân loại trong hệ thống</span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table admin-table align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th class="text-center">Thứ tự</th>
+                            <th>Phân khúc & Mô tả</th>
+                            <th>Đường dẫn Slug</th>
+                            <th class="text-center">Số lượng xe</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border fw-extrabold px-2 py-1">#@item.DisplayOrder</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="admin-kpi-icon bg-danger bg-opacity-10 text-danger" style="width:40px;height:40px;font-size:1.1rem;">
+                                            <i class="bi @item.IconClass"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-extrabold text-dark fs-6">@item.Name</div>
+                                            <div class="text-muted small">@item.Description</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><code class="bg-light px-2 py-1 rounded border text-dark">@item.Slug</code></td>
+                                <td class="text-center">
+                                    <span class="badge bg-dark rounded-pill px-3 py-1">@item.Cars.Count mẫu xe</span>
+                                </td>
+                                <td>
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="admin-status-pill bg-success bg-opacity-10 text-success">
+                                            <i class="bi bi-check-circle-fill"></i> Hiển thị
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="admin-status-pill bg-secondary bg-opacity-10 text-secondary">
+                                            <i class="bi bi-eye-slash-fill"></i> Đang ẩn
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                                                onclick="editCategory(@item.Id, '@Html.Raw(item.Name.Replace("'", "\\'"))', '@item.Slug', '@item.IconClass', @item.DisplayOrder, '@Html.Raw((item.Description ?? "").Replace("'", "\\'"))', @(item.IsActive.ToString().ToLower()))">
+                                            <i class="bi bi-pencil-square me-1"></i>Sửa
+                                        </button>
+                                        <form asp-action="DeleteCategory" method="post" onsubmit="return AutoProSwal.confirmDelete(event, this, 'danh mục @Html.Raw(item.Name.Replace("'", "\\'"))');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @await Html.PartialAsync("_AdminPagination", ViewBag.Pagination as WebsiteBanXe.Models.AdminPaginationViewModel)
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function updateCatIconPreview(iconClass) {
+            const el = document.getElementById('catIconPreview');
+            if (el) el.className = 'bi ' + (iconClass || 'bi-car-front-fill');
+        }
+
+        function pickCatIcon(iconClass) {
+            document.getElementById('catIcon').value = iconClass;
+            updateCatIconPreview(iconClass);
+            document.querySelectorAll('.icon-picker-pill').forEach(p => p.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        function editCategory(id, name, slug, icon, order, desc, active) {
+            document.getElementById('catFormTitle').innerText = 'Cập Nhật Danh Mục #' + id;
+            document.getElementById('catId').value = id;
+            document.getElementById('catName').value = name;
+            document.getElementById('catSlug').value = slug;
+            document.getElementById('catIcon').value = icon;
+            document.getElementById('catOrder').value = order;
+            document.getElementById('catDesc').value = desc;
+            document.getElementById('catActive').checked = active;
+            updateCatIconPreview(icon);
+
+            if (window.AutoProSwal) {
+                AutoProSwal.toast('info', 'Đang chỉnh sửa danh mục: ' + name);
+            }
+        }
+
+        function resetCatForm() {
+            document.getElementById('catFormTitle').innerText = 'Thêm Danh Mục Xe Mới';
+            document.getElementById('catId').value = 0;
+            document.getElementById('catName').value = '';
+            document.getElementById('catSlug').value = '';
+            document.getElementById('catIcon').value = 'bi-car-front-fill';
+            document.getElementById('catOrder').value = 1;
+            document.getElementById('catDesc').value = '';
+            document.getElementById('catActive').checked = true;
+            updateCatIconPreview('bi-car-front-fill');
+        }
+    </script>
+}
